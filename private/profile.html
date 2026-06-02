@@ -189,6 +189,9 @@
                             </div>
                             
                             <div class="mt-5 text-center">
+                                <button class="btn btn-warning px-4 fw-bold me-2 text-white" id="btnToggleStatus" style="border-radius: 20px;">
+                                    <i class="fas fa-power-off me-2"></i><span id="statusBtnText">Dar de Baja</span>
+                                </button>
                                 <a class="btn btn-outline-danger px-4 fw-bold" href="#" id="logoutBtn">
                                     <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
                                 </a>
@@ -309,6 +312,57 @@
                     const user = userData.user;
                     currentUserRole = user.role;
                     isMaestro = user.isMaestro || false;
+
+                    if (user.status === 1) {
+                        if (!document.getElementById('bajaBlockModal')) {
+                            document.body.insertAdjacentHTML('beforeend', `
+                                <div class="modal fade" id="bajaBlockModal" tabindex="-1" role="dialog" aria-labelledby="bajaBlockModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+                                    <div class="modal-dialog modal-dialog-centered" role="document">
+                                        <div class="modal-content border-warning shadow-lg">
+                                            <div class="modal-header bg-warning text-dark">
+                                                <h5 class="modal-title font-weight-bold" id="bajaBlockModalLabel">
+                                                    <i class="fas fa-exclamation-triangle mr-2"></i>Cuenta Inactiva
+                                                </h5>
+                                            </div>
+                                            <div class="modal-body text-center p-4">
+                                                <i class="fas fa-user-lock fa-4x text-warning mb-3"></i>
+                                                <h4 class="font-weight-bold text-gray-800">Has dado de baja tu cuenta</h4>
+                                                <p class="text-muted mt-3">
+                                                    Actualmente no puedes realizar acciones en la plataforma. 
+                                                    Para desbloquear todas las funciones, necesitas reactivar tu cuenta.
+                                                </p>
+                                                <button class="btn btn-warning btn-lg mt-3 font-weight-bold shadow-sm text-dark" id="btnReactivarCuentaBloqueada">
+                                                    Reactivar Cuenta
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `);
+                            document.getElementById('btnReactivarCuentaBloqueada').addEventListener('click', async () => {
+                                try {
+                                    const btn = document.getElementById('btnReactivarCuentaBloqueada');
+                                    btn.disabled = true;
+                                    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Reactivando...';
+                                    const res = await fetch('/api/me/status', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ newStatus: 0 })
+                                    });
+                                    const data = await res.json();
+                                    if (data.success) {
+                                        location.reload();
+                                    } else {
+                                        Swal.fire('Error', data.message, 'error');
+                                        btn.disabled = false;
+                                        btn.textContent = 'Reactivar Cuenta';
+                                    }
+                                } catch(e) { Swal.fire('Error', 'Fallo al conectar', 'error'); }
+                            });
+                        }
+                        $('#bajaBlockModal').modal('show');
+                        return; // Stop rendering the rest of the profile
+                    }
                     
                     // Mostrar nombre y número de control
                     document.getElementById('profileName').textContent = user.nombre || 'Usuario';
@@ -392,6 +446,21 @@
                         document.getElementById('editMateriasModalLabel').textContent = 'Modificar Áreas de Oportunidad';
                         renderAsesoradoCheckboxes();
                     }
+
+                    // Botón de Estado
+                    const btnToggleStatus = document.getElementById('btnToggleStatus');
+                    const statusBtnText = document.getElementById('statusBtnText');
+                    if (user.status === 1) {
+                        statusBtnText.textContent = 'Reactivar Perfil';
+                        btnToggleStatus.classList.remove('btn-warning');
+                        btnToggleStatus.classList.add('btn-success');
+                    } else {
+                        statusBtnText.textContent = 'Dar de Baja';
+                        btnToggleStatus.classList.remove('btn-success');
+                        btnToggleStatus.classList.add('btn-warning');
+                    }
+                    btnToggleStatus.onclick = () => toggleUserStatus(user.status);
+
                 } else {
                     Swal.fire('Error', 'No se pudo cargar el perfil', 'error');
                 }
@@ -721,6 +790,42 @@
             Swal.fire('Sesión cerrada', 'Has cerrado sesión exitosamente.', 'info');
             setTimeout(() => window.location.href = '/api/logout', 1500);
         });
+        
+        async function toggleUserStatus(currentStatus) {
+            const newStatus = currentStatus === 1 ? 0 : 1;
+            const actionText = newStatus === 1 ? 'darte de baja' : 'reactivarte';
+            const warningText = newStatus === 1 ? 'Si te das de baja, tus solicitudes pendientes serán rechazadas automáticamente y tu perfil no será visible en las búsquedas.' : 'Al reactivarte, tu perfil volverá a estar disponible para búsquedas y tutorías.';
+            
+            Swal.fire({
+                title: `¿Seguro que quieres ${actionText}?`,
+                text: warningText,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: newStatus === 1 ? '#f6c23e' : '#1cc88a',
+                cancelButtonColor: '#858796',
+                confirmButtonText: `Sí, ${actionText}`,
+                cancelButtonText: 'Cancelar'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        const response = await fetch('/api/me/status', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ newStatus })
+                        });
+                        const resJson = await response.json();
+                        if (resJson.success) {
+                            showToast('success', 'Estado actualizado');
+                            loadProfile();
+                        } else {
+                            Swal.fire('Error', resJson.message, 'error');
+                        }
+                    } catch (e) {
+                        Swal.fire('Error', 'Fallo al conectar', 'error');
+                    }
+                }
+            });
+        }
         
         // Inicializar
         loadProfile();

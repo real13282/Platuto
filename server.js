@@ -395,7 +395,7 @@ app.post('/api/register/asesorado', uploadAsesorado.single('foto'), async (req, 
             });
         } else {
             // Si ya existe, lo actualizamos
-            const updateData = {};
+            const updateData = { status: 0 };
             if (materiasStr) updateData.materias = materiasStr;
             if (urlFoto) updateData.url_foto_perfil = urlFoto;
             if (telefono) updateData.telefono = telefono;
@@ -448,7 +448,7 @@ app.post('/api/register/tutor', uploadTutorAlumno.fields([{ name: 'foto', maxCou
 
         let tutorId;
         if (tutor) {
-            const updateData = { materias: materiasStr };
+            const updateData = { materias: materiasStr, status: 0 };
             if (urlFoto) updateData.url_foto_perfil = urlFoto;
             if (urlCv) updateData.url_cv = urlCv;
             if (telefono) updateData.telefono = telefono;
@@ -522,7 +522,8 @@ app.get('/api/maestro/:nocontrol', async (req, res) => {
                 correo: maestro.correo,
                 telefono: maestro.telefono,
                 gradoEstudio: maestro.ultimoGrado_estudios,
-                is_tutor: !!tutor
+                is_tutor: !!tutor,
+                tutor_status: tutor ? tutor.status : null
             }
         });
     } catch (error) {
@@ -554,8 +555,8 @@ app.post('/api/register/tutor_maestro',
 
             // Verificar si ya está registrado como tutor
             const tutorExistente = await knex('Tutores').where({ idmaestro: maestro.idmaestro }).first();
-            if (tutorExistente) {
-                return res.status(409).json({ success: false, message: 'Este maestro ya está registrado como tutor' });
+            if (tutorExistente && tutorExistente.status === 0) {
+                return res.status(409).json({ success: false, message: 'Este maestro ya está registrado y activo como tutor' });
             }
 
             // Rutas de archivos guardados por multer
@@ -579,15 +580,27 @@ app.post('/api/register/tutor_maestro',
                 ultimoGrado_estudios: grado_estudio || maestro.ultimoGrado_estudios
             });
 
-            // Insertar en Tutores
-            const [tutorId] = await knex('Tutores').insert({
-                idmaestro: maestro.idmaestro,
-                idalumnos: null,
-                materias: materiasStr,
-                url_foto_perfil: urlFoto,
-                url_cv: urlCv,
-                telefono: telefono || null
-            });
+            let tutorId;
+            if (tutorExistente) {
+                await knex('Tutores').where({ idmaestro: maestro.idmaestro }).update({
+                    materias: materiasStr,
+                    url_foto_perfil: urlFoto || tutorExistente.url_foto_perfil,
+                    url_cv: urlCv || tutorExistente.url_cv,
+                    telefono: telefono || tutorExistente.telefono,
+                    status: 0
+                });
+                tutorId = tutorExistente.idTutores;
+            } else {
+                const [newId] = await knex('Tutores').insert({
+                    idmaestro: maestro.idmaestro,
+                    idalumnos: null,
+                    materias: materiasStr,
+                    url_foto_perfil: urlFoto,
+                    url_cv: urlCv,
+                    telefono: telefono || null
+                });
+                tutorId = newId;
+            }
 
             if (tutorId) {
                 for (const claveMateria of materiasArr) {
@@ -632,8 +645,10 @@ app.get('/api/alumnos/:nocontrol', async (req, res) => {
                 success: true, 
                 data: { 
                     ...alumno, 
-                    is_asesorado: !!asesorado, 
-                    is_tutor: !!tutor 
+                    is_asesorado: !!asesorado,
+                    asesorado_status: asesorado ? asesorado.status : null,
+                    is_tutor: !!tutor,
+                    tutor_status: tutor ? tutor.status : null
                 } 
             });
         } else {
@@ -698,7 +713,8 @@ app.get('/api/tutorias', async (req, res) => {
                 'Maestro.telefono as maestro_telefono',
                 'Maestro.ultimoGrado_estudios as maestro_grado',
                 knex.raw("COALESCE(Maestro.nombre || ' ' || Maestro.apellidopat, Alumnos.nombre || ' ' || Alumnos.apellidopat) as tutor_nombre")
-            );
+            )
+            .where('Tutores.status', 0);
 
         // Apply filtering depending on role
         const token = req.cookies.token;
@@ -1084,6 +1100,57 @@ app.post('/api/asesorias/:idAsesoria/rechazar', async (req, res) => {
     }
 });
 
+app.post('/api/me/status', async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        const isMaestro = req.user.isMaestro;
+        const { newStatus } = req.body; // 0 = active, 1 = inactive
+        
+        if (newStatus !== 0 && newStatus !== 1) {
+            return res.status(400).json({ success: false, message: 'Estado no válido' });
+        }
+
+        if (role === 'tutor') {
+            if (isMaestro) {
+                await knex('Tutores').where({ idmaestro: userId }).update({ status: newStatus });
+            } else {
+                await knex('Tutores').where({ idalumnos: userId }).update({ status: newStatus });
+            }
+            
+            if (newStatus === 1) {
+                // Auto-rechazar solicitudes pendientes
+                const tutor = isMaestro ? 
+                    await knex('Tutores').where({ idmaestro: userId }).first() :
+                    await knex('Tutores').where({ idalumnos: userId }).first();
+                
+                if (tutor) {
+                    await knex('asesoria')
+                        .whereIn('idtutoria', knex('Tutorias').where('idtutor', tutor.idTutores).select('idtutoria'))
+                        .andWhere('status', 0)
+                        .update({ status: 2, observacionTutor: 'Tutor dado de baja de la plataforma automáticamente.' });
+                }
+            }
+        } else if (role === 'asesorado') {
+            await knex('Asesorados').where({ idalumnos: userId }).update({ status: newStatus });
+            
+            if (newStatus === 1) {
+                const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
+                if (asesorado) {
+                    await knex('asesoria')
+                        .where({ idasesorados: asesorado.idasesorados, status: 0 })
+                        .update({ status: 2, observacionTutor: 'Asesorado dado de baja de la plataforma automáticamente.' });
+                }
+            }
+        }
+        
+        res.json({ success: true, message: 'Estado actualizado correctamente' });
+    } catch (error) {
+        console.error("Error al actualizar estado:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
 app.get('/api/me', async (req, res) => {
     try {
         const userId = req.user.id;
@@ -1094,6 +1161,7 @@ app.get('/api/me', async (req, res) => {
         let materiasSemestre = [];
         let urlFotoPerfil = null;
         let telefonoRol = null;
+        let userStatus = 0;
 
         if (role === 'asesorado') {
             const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
@@ -1101,6 +1169,7 @@ app.get('/api/me', async (req, res) => {
                 materiasInteresStr = asesorado.materias;
                 urlFotoPerfil = asesorado.url_foto_perfil;
                 telefonoRol = asesorado.telefono;
+                userStatus = asesorado.status || 0;
             }
         } else if (role === 'tutor') {
             let tutor;
@@ -1113,6 +1182,7 @@ app.get('/api/me', async (req, res) => {
                 materiasInteresStr = tutor.materias;
                 urlFotoPerfil = tutor.url_foto_perfil;
                 telefonoRol = tutor.telefono;
+                userStatus = tutor.status || 0;
             }
         }
 
@@ -1162,7 +1232,7 @@ app.get('/api/me', async (req, res) => {
         res.json({
             success: true,
             data: {
-                user: { ...userInfo, role, isMaestro, url_foto_perfil: urlFotoPerfil },
+                user: { ...userInfo, role, isMaestro, url_foto_perfil: urlFotoPerfil, status: userStatus },
                 materias_interes: materiasInteresArr,
                 materias_semestre: materiasSemestre
             }

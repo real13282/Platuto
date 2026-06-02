@@ -244,8 +244,8 @@
                 const result = await response.json();
 
                 if (result.success && result.data) {
-                    if (result.data.is_asesorado) {
-                        alert('Ya te encuentras registrado como Asesorado. Si deseas actualizar tus datos, por favor inicia sesión.');
+                    if (result.data.is_asesorado && result.data.asesorado_status === 0) {
+                        alert('Ya te encuentras registrado y activo como Asesorado. Si deseas actualizar tus datos, por favor inicia sesión.');
                         btn.disabled = false;
                         btn.textContent = 'Enviar';
                     } else {
@@ -280,8 +280,8 @@
                 const result = await response.json();
 
                 if (result.success && result.data) {
-                    if (result.data.is_tutor) {
-                        alert('Ya te encuentras registrado como Tutor. Si deseas actualizar tus datos, por favor inicia sesión.');
+                    if (result.data.is_tutor && result.data.tutor_status === 0) {
+                        alert('Ya te encuentras registrado y activo como Tutor. Si deseas actualizar tus datos, por favor inicia sesión.');
                         btn.disabled = false;
                         btn.textContent = 'Enviar';
                         return;

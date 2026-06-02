@@ -169,48 +169,15 @@
                                 data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fas fa-bell fa-fw"></i>
                                 <!-- Counter - Alerts -->
-                                <span class="badge badge-danger badge-counter">3+</span>
+                                <span class="badge badge-danger badge-counter" id="alertsCounter"></span>
                             </a>
                             <!-- Dropdown - Alerts -->
                             <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in"
-                                aria-labelledby="alertsDropdown">
+                                aria-labelledby="alertsDropdown" id="alertsList" style="min-height: 150px; max-height: 350px; overflow-y: auto;">
                                 <h6 class="dropdown-header">
-                                    Alerts Center
+                                    Notificaciones
                                 </h6>
-                                <a class="dropdown-item d-flex align-items-center" href="#">
-                                    <div class="mr-3">
-                                        <div class="icon-circle bg-primary">
-                                            <i class="fas fa-file-alt text-white"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="small text-gray-500">December 12, 2019</div>
-                                        <span class="font-weight-bold">A new monthly report is ready to download!</span>
-                                    </div>
-                                </a>
-                                <a class="dropdown-item d-flex align-items-center" href="#">
-                                    <div class="mr-3">
-                                        <div class="icon-circle bg-success">
-                                            <i class="fas fa-donate text-white"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="small text-gray-500">December 7, 2019</div>
-                                        $290.29 has been deposited into your account!
-                                    </div>
-                                </a>
-                                <a class="dropdown-item d-flex align-items-center" href="#">
-                                    <div class="mr-3">
-                                        <div class="icon-circle bg-warning">
-                                            <i class="fas fa-exclamation-triangle text-white"></i>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="small text-gray-500">December 2, 2019</div>
-                                        Spending Alert: We've noticed unusually high spending for your account.
-                                    </div>
-                                </a>
-                                <a class="dropdown-item text-center small text-gray-500" href="#">Show All Alerts</a>
+                                <a class="dropdown-item text-center small text-gray-500" href="#">No hay notificaciones</a>
                             </div>
                         </li>
 
@@ -321,6 +288,11 @@
 
                     <!-- SECCIÓN: Búsquedas (Para Alumnos) -->
                     <div id="busquedas-section" class="seccion-vista" style="display: none;">
+                        <div class="d-sm-flex align-items-center justify-content-between mb-4 mt-2">
+                            <h1 class="h3 mb-0 text-gray-800">Tutorías de tus materias de interés</h1>
+                        </div>
+                        <div class="row mb-5" id="materiasInteresContainer"></div>
+
                         <div class="d-sm-flex align-items-center justify-content-between mb-4">
                             <h1 class="h3 mb-0 text-gray-800">Buscador de Tutorías Disponibles</h1>
                         </div>
@@ -479,7 +451,8 @@
 
     <!-- Cargar Tutorías Disponibles y Perfil -->
     <script>
-                let todasLasTutorias = [];
+        let todasLasTutorias = [];
+        let usuarioMateriasInteres = [];
 
         function mostrarSeccion(seccionId) {
             document.querySelectorAll('.seccion-vista').forEach(el => el.style.display = 'none');
@@ -692,19 +665,35 @@
         
 
 
+        function renderTutoriasAsesorado(tutorias, materiasInteresClaves) {
+            const deInteres = tutorias.filter(t => materiasInteresClaves.includes(t.clave));
+            const otras = tutorias.filter(t => !materiasInteresClaves.includes(t.clave));
+            
+            renderTutorias(deInteres, 'materiasInteresContainer');
+            renderTutorias(otras, 'materiasContainer');
+        }
+
         function filterTutorias(query) {
             const isTutor = document.querySelector('.nav-tutor-dashboard').style.display === 'block';
             const targetId = isTutor ? 'materiasTutorContainer' : 'materiasContainer';
             const q = query.toLowerCase().trim();
             if (!q) {
-                renderTutorias(todasLasTutorias, targetId);
+                if (isTutor) {
+                    renderTutorias(todasLasTutorias, targetId);
+                } else {
+                    renderTutoriasAsesorado(todasLasTutorias, usuarioMateriasInteres);
+                }
                 return;
             }
             const filtradas = todasLasTutorias.filter(t =>
                 t.materia.toLowerCase().includes(q) ||
                 (t.clave && t.clave.toLowerCase().includes(q))
             );
-            renderTutorias(filtradas, targetId);
+            if (isTutor) {
+                renderTutorias(filtradas, targetId);
+            } else {
+                renderTutoriasAsesorado(filtradas, usuarioMateriasInteres);
+            }
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -717,6 +706,57 @@
                     // Actualizar Navbar User Info
                     const user = resultMe.data.user;
                     if (user) {
+                        if (user.status === 1) {
+                            if (!document.getElementById('bajaBlockModal')) {
+                                document.body.insertAdjacentHTML('beforeend', `
+                                    <div class="modal fade" id="bajaBlockModal" tabindex="-1" role="dialog" aria-labelledby="bajaBlockModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+                                        <div class="modal-dialog modal-dialog-centered" role="document">
+                                            <div class="modal-content border-warning shadow-lg">
+                                                <div class="modal-header bg-warning text-dark">
+                                                    <h5 class="modal-title font-weight-bold" id="bajaBlockModalLabel">
+                                                        <i class="fas fa-exclamation-triangle mr-2"></i>Cuenta Inactiva
+                                                    </h5>
+                                                </div>
+                                                <div class="modal-body text-center p-4">
+                                                    <i class="fas fa-user-lock fa-4x text-warning mb-3"></i>
+                                                    <h4 class="font-weight-bold text-gray-800">Has dado de baja tu cuenta</h4>
+                                                    <p class="text-muted mt-3">
+                                                        Actualmente no puedes realizar acciones en la plataforma. 
+                                                        Para desbloquear todas las funciones, necesitas reactivar tu cuenta.
+                                                    </p>
+                                                    <button class="btn btn-warning btn-lg mt-3 font-weight-bold shadow-sm text-dark" id="btnReactivarCuentaBloqueada">
+                                                        Reactivar Cuenta
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `);
+                                document.getElementById('btnReactivarCuentaBloqueada').addEventListener('click', async () => {
+                                    try {
+                                        const btn = document.getElementById('btnReactivarCuentaBloqueada');
+                                        btn.disabled = true;
+                                        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Reactivando...';
+                                        const res = await fetch('/api/me/status', {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ newStatus: 0 })
+                                        });
+                                        const data = await res.json();
+                                        if (data.success) {
+                                            location.reload();
+                                        } else {
+                                            Swal.fire('Error', data.message, 'error');
+                                            btn.disabled = false;
+                                            btn.textContent = 'Reactivar Cuenta';
+                                        }
+                                    } catch(e) { Swal.fire('Error', 'Fallo al conectar', 'error'); }
+                                });
+                            }
+                            $('#bajaBlockModal').modal('show');
+                            return; // Stop rendering
+                        }
+
                         const navUserName = document.getElementById('navUserName');
                         const navUserFoto = document.getElementById('navUserFoto');
                         if (navUserName) navUserName.textContent = user.nombre || 'Usuario';
@@ -731,6 +771,11 @@
                             mostrarSeccion('busquedas');
                             cargarSolicitudesAsesorado();
                         }
+                    }
+
+                    // Guardar materias_interes para uso posterior
+                    if (resultMe.data.materias_interes) {
+                        usuarioMateriasInteres = resultMe.data.materias_interes;
                     }
 
                     const menu = document.getElementById('materiasFilterMenu');
@@ -766,7 +811,7 @@
                     if (isTutor) {
                         renderTutorias(todasLasTutorias, 'materiasTutorContainer');
                     } else {
-                        renderTutorias(todasLasTutorias);
+                        renderTutoriasAsesorado(todasLasTutorias, usuarioMateriasInteres);
                     }
                 }
 
@@ -1020,12 +1065,37 @@
                     // renderTutorias(todasLasTutorias, 'materiasTutorContainer');
 
                     let pend = 0, acep = 0, rech = 0;
+                    let alertasHTML = '<h6 class="dropdown-header">Notificaciones</h6>';
+                    
                     result.data.forEach(sol => {
                         const html = generarCardSolicitud(sol, true);
-                        if (sol.status === 0) { pendientesContainer.innerHTML += html; pend++; }
+                        if (sol.status === 0) { 
+                            pendientesContainer.innerHTML += html; 
+                            pend++; 
+                            const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
+                            alertasHTML += `
+                                <a class="dropdown-item d-flex align-items-center" href="#" onclick="mostrarSeccion('tutor-dashboard'); return false;">
+                                    <div class="mr-3">
+                                        <div class="icon-circle bg-warning">
+                                            <i class="fas fa-exclamation-triangle text-white"></i>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="small text-gray-500">${fecha}</div>
+                                        <span class="font-weight-bold">Nueva solicitud de ${sol.nombre} para ${sol.materia}</span>
+                                    </div>
+                                </a>`;
+                        }
                         else if (sol.status === 1) { aceptadasContainer.innerHTML += html; acep++; }
                         else { rechazadasContainer.innerHTML += html; rech++; }
                     });
+
+                    if (pend === 0) {
+                        alertasHTML += '<a class="dropdown-item text-center small text-gray-500" href="#">No hay nuevas notificaciones</a>';
+                    }
+                    
+                    document.getElementById('alertsCounter').textContent = pend > 0 ? pend + '+' : '';
+                    document.getElementById('alertsList').innerHTML = alertasHTML;
 
                     if (pend === 0) pendientesContainer.innerHTML = '<div class="col-12 text-center text-gray-500 py-3"><p>No tienes solicitudes pendientes.</p></div>';
                     if (acep === 0) aceptadasContainer.innerHTML = '<div class="col-12 text-center text-gray-500 py-3"><p>No tienes solicitudes aceptadas.</p></div>';
@@ -1051,12 +1121,56 @@
                 
                 if (result.success && result.data) {
                     let pend = 0, acep = 0, rech = 0;
+                    let alertasHTML = '<h6 class="dropdown-header">Notificaciones</h6>';
+                    let alertasCount = 0;
+
                     result.data.forEach(sol => {
                         const html = generarCardSolicitud(sol, false);
                         if (sol.status === 0) { pendientesContainer.innerHTML += html; pend++; }
-                        else if (sol.status === 1) { aceptadasContainer.innerHTML += html; acep++; }
-                        else { rechazadasContainer.innerHTML += html; rech++; }
+                        else if (sol.status === 1) { 
+                            aceptadasContainer.innerHTML += html; 
+                            acep++; 
+                            alertasCount++;
+                            const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
+                            alertasHTML += `
+                                <a class="dropdown-item d-flex align-items-center" href="#" onclick="mostrarSeccion('aceptadas'); return false;">
+                                    <div class="mr-3">
+                                        <div class="icon-circle bg-success">
+                                            <i class="fas fa-check text-white"></i>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="small text-gray-500">${fecha}</div>
+                                        <span class="font-weight-bold">Tutoría aceptada por ${sol.tutor_nombre} en ${sol.materia}</span>
+                                    </div>
+                                </a>`;
+                        }
+                        else { 
+                            rechazadasContainer.innerHTML += html; 
+                            rech++; 
+                            alertasCount++;
+                            const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
+                            alertasHTML += `
+                                <a class="dropdown-item d-flex align-items-center" href="#" onclick="mostrarSeccion('rechazadas'); return false;">
+                                    <div class="mr-3">
+                                        <div class="icon-circle bg-danger">
+                                            <i class="fas fa-times text-white"></i>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="small text-gray-500">${fecha}</div>
+                                        <span class="font-weight-bold">Tutoría rechazada por ${sol.tutor_nombre} en ${sol.materia}</span>
+                                    </div>
+                                </a>`;
+                        }
                     });
+
+                    if (alertasCount === 0) {
+                        alertasHTML += '<a class="dropdown-item text-center small text-gray-500" href="#">No hay nuevas notificaciones</a>';
+                    }
+                    
+                    document.getElementById('alertsCounter').textContent = alertasCount > 0 ? alertasCount + '+' : '';
+                    document.getElementById('alertsList').innerHTML = alertasHTML;
 
                     if (pend === 0) pendientesContainer.innerHTML = '<div class="col-12 text-center text-gray-500 py-3"><p>No tienes solicitudes pendientes.</p></div>';
                     if (acep === 0) aceptadasContainer.innerHTML = '<div class="col-12 text-center text-gray-500 py-3"><p>No tienes solicitudes aceptadas.</p></div>';

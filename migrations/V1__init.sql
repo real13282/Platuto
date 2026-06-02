@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS Asesorados (
     materias TEXT,
     url_foto_perfil TEXT,
     telefono TEXT,
+    status INTEGER DEFAULT 0,
     FOREIGN KEY (idalumnos) REFERENCES Alumnos(idalumnos)
 );
 
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS Tutores (
     url_foto_perfil TEXT,
     materias TEXT,
     telefono TEXT,
+    status INTEGER DEFAULT 0,
     FOREIGN KEY (idmaestro) REFERENCES Maestro(idmaestro),
     FOREIGN KEY (idalumnos) REFERENCES Alumnos(idalumnos)
 );

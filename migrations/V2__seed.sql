@@ -13,7 +13,7 @@ INSERT INTO Licenciaturas (nombre_carrera, periodo, especialidad) VALUES
 
 -- Insertando Maestros
 INSERT INTO Maestro (nocontrol, apellidopat, apellidomat, nombre, ultimoGrado_estudios, clave, fechanacimiento, telefono, correo, sexo) VALUES
-('99999999', 'García', 'López', 'Juan Carlos','Maestria en Educación','123456', '1980-05-15', '5551234567', 'oaxcatjuanga@lameso.edu.mx', 'M');
+('99999999', 'García', 'López', 'Juan Carlos','Maestria en Educación','123456', '1980-05-15', '5551234567', 'oaxcattanianr@lameso.edu.mx', 'M');
 
 
 INSERT INTO Maestro (nocontrol, apellidopat, apellidomat, nombre, fechanacimiento, telefono, correo, sexo) VALUES
@@ -675,7 +675,7 @@ INSERT INTO Materias (materia, idlicenciaturas, semestre, grupo, turno, clave) V
 INSERT INTO Alumnos (apellidopat, apellidomat, nombre, calle, colonia, telefono, correo, tutorapellidopat, tutorapellidomat, tutornombre, tutortelefono, tutortelefonoa, tutorcorreo, semestre, nocontrol, clave, idlicenciaturas, sexo, tipo, curp) VALUES
 ('Perez', 'Garcia', 'Juan', 'Av. Siempre Viva 123', 'Centro', '5551234567', 'oaxaljuanpe@lameso.edu.mx', 'Perez', 'Lopez', 'Carlos', '5559876543', '5550001111', 'carlos.perez@email.com', 1, '12345678', '123456', 1, 'M', 'Regular', 'PEGJ050101HDFR01'),
 ('Fabian', 'García', 'Flor Mariana', 'Calle Luna 45', 'San Rafael', '5552345678', 'oaxalflorfab@lameso.edu.mx', 'Lopez', 'Martinez', 'Jose', '5558765432', '5551112222', 'jose.lopez@email.com', 2, '23100028', '123456', 1, 'F', 'Regular', 'LOHM040202MDFR02'),
-('Gomez', 'Martinez', 'Pedro', 'Blvd Sol 67', 'Juarez', '5553456789', 'oaxalpedrogo@lameso.edu.mx', 'Gomez', 'Perez', 'Luis', '5557654321', '5552223333', 'luis.gomez@email.com', 3, '2310003', '123456', 2, 'M', 'Regular', 'GOMP030303HDFR03'),
+('NUNEZ', 'Martinez', 'TANIA MONTSERRAT', 'Blvd Sol 67', 'Juarez', '5553456789', 'oaxcattanianr@lameso.edu.mx', 'Gomez', 'Perez', 'Luis', '5557654321', '5552223333', 'luis.gomez@email.com', 8, '87654321', '123456', 1, 'M', 'Regular', 'GOMP030303HDFR03'),
 ('Hernandez', 'Gonzalez', 'Ana', 'Av. Estrellas 89', 'Roma', '5554567890', 'oaxalanahe@lameso.edu.mx', 'Hernandez', 'Garcia', 'Miguel', '5556543210', '5553334444', 'miguel.hernandez@email.com', 4, '231000400', '123456', 3, 'F', 'Irregular', 'HEGA020404MDFR04'),
 ('Martinez', 'Lopez', 'Luis', 'Calle Nubes 12', 'Condesa', '5555678901', 'oaxalluisma@lameso.edu.mx', 'Martinez', 'Hernandez', 'Roberto', '5555432109', '5554445555', 'roberto.martinez@email.com', 5, '2310005', '123456', 4, 'M', 'Regular', 'MALL010505HDFR05'),
 ('Gonzalez', 'Perez', 'Laura', 'Av. Bosque 34', 'Polanco', '5556789012', 'oaxallaurago@lameso.edu.mx', 'Gonzalez', 'Gomez', 'Fernando', '5554321098', '5555556666', 'fernando.gonzalez@email.com', 6, '23100068', '123456', 5, 'F', 'Regular', 'GOPL000606MDFR06'),

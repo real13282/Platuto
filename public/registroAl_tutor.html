@@ -20,22 +20,22 @@
     <link href="css/sb-admin-2.min.css" rel="stylesheet">
     <style>
         .bg-platuto {
-            background-color: #008B8B;
+            background-color: #4B70DC;
         }
 
         .text-platuto {
-            color: #008B8B;
+            color: #4B70DC;
         }
 
         .btn-platuto {
-            background-color: #008B8B;
-            border-color: #008B8B;
+            background-color: #4B70DC;
+            border-color: #4B70DC;
             color: white;
         }
 
         .btn-platuto:hover {
-            background-color: #007373;
-            border-color: #007373;
+            background-color: #4B70DC;
+            border-color: #4B70DC;
             color: white;
         }
     </style>
@@ -61,7 +61,7 @@
                                     <!-- Alerta: alumno de 1er semestre no puede registrarse -->
                                     <div id="alertaSemestre1" style="display:none;" class="text-center py-4">
                                         <div class="mb-3">
-                                            <i class="fas fa-graduation-cap fa-4x" style="color:#008B8B;"></i>
+                                            <i class="fas fa-graduation-cap fa-4x" style="color:#4B70DC;"></i>
                                         </div>
                                         <h5 class="font-weight-bold text-gray-800 mb-2">¡Aún no puedes ser tutor!</h5>
                                         <p class="text-muted mb-4">
@@ -112,16 +112,30 @@
                                             </div>
                                         </div>
 
-                                        <div class="form-group row">
+                                          <div class="form-group row mt-4">
                                             <div class="col-sm-6 mb-3 mb-sm-0">
-                                                <label for="foto" class="ml-2 font-weight-bold">Foto de Perfil</label>
-                                                <input type="file" class="form-control-file ml-2 mt-2" id="foto"
-                                                    accept="image/*" required>
+                                                <label class="ml-2 font-weight-bold">Foto de Perfil</label>
+                                                <div class="custom-file-upload">
+                                                    <i class="fas fa-camera"></i>
+                                                    <p class="mb-0 text-muted font-weight-bold" id="fotoLabel">Sube tu
+                                                        foto</p>
+                                                    <small class="text-xs text-gray-500 text-center mt-1">Formatos: JPG,
+                                                        PNG</small>
+                                                    <input type="file" id="foto" accept="image/*" required
+                                                        onchange="document.getElementById('fotoLabel').innerText = this.files[0] ? this.files[0].name : 'Sube tu foto'; document.getElementById('fotoLabel').classList.remove('text-muted'); document.getElementById('fotoLabel').classList.add('text-primary');">
+                                                </div>
                                             </div>
                                             <div class="col-sm-6">
-                                                <label for="cv" class="ml-2 font-weight-bold">Currículum Vitae</label>
-                                                <input type="file" class="form-control-file ml-2 mt-2" id="cv"
-                                                    accept=".pdf" required>
+                                                <label class="ml-2 font-weight-bold">Currículum Vitae</label>
+                                                <div class="custom-file-upload">
+                                                    <i class="fas fa-file-pdf"></i>
+                                                    <p class="mb-0 text-muted font-weight-bold" id="cvLabel">Sube tu CV
+                                                    </p>
+                                                    <small class="text-xs text-gray-500 text-center mt-1">Formato: PDF
+                                                        (Máx 10MB)</small>
+                                                    <input type="file" id="cv" accept=".pdf" required
+                                                        onchange="document.getElementById('cvLabel').innerText = this.files[0] ? this.files[0].name : 'Sube tu CV'; document.getElementById('cvLabel').classList.remove('text-muted'); document.getElementById('cvLabel').classList.add('text-primary');">
+                                                </div>
                                             </div>
                                         </div>
 

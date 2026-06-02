@@ -43,7 +43,7 @@
             <!-- Divider -->
             <hr class="sidebar-divider my-0">
 
-                        <!-- Nav Item - Dashboard / Búsquedas -->
+            <!-- Nav Item - Dashboard / Búsquedas -->
             <li class="nav-item active nav-busquedas" style="display: none;">
                 <a class="nav-link" href="#" onclick="mostrarSeccion('busquedas'); return false;">
                     <i class="fas fa-fw fa-search"></i>
@@ -113,9 +113,11 @@
                     </button>
 
                     <!-- Topbar Search -->
-                    <form class="d-none d-sm-inline-block form-inline mr-auto ml-md-3 my-2 my-md-0 mw-100 navbar-search">
+                    <form
+                        class="d-none d-sm-inline-block form-inline mr-auto ml-md-3 my-2 my-md-0 mw-100 navbar-search">
                         <div class="input-group">
-                            <input type="text" class="form-control bg-light border-0 small" id="searchInput" placeholder="Buscar materias..." aria-label="Search" aria-describedby="basic-addon2">
+                            <input type="text" class="form-control bg-light border-0 small" id="searchInput"
+                                placeholder="Buscar materias..." aria-label="Search" aria-describedby="basic-addon2">
                             <div class="input-group-append">
                                 <button class="btn btn-primary" type="button">
                                     <i class="fas fa-search fa-sm"></i>
@@ -123,14 +125,19 @@
                             </div>
                             <!-- Botón de filtro -->
                             <div class="dropdown ml-2">
-                                <button class="btn btn-secondary dropdown-toggle" type="button" id="filterDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="background-color: #f8f9fc; color: #5a5c69; border-color: #d1d3e2;">
+                                <button class="btn btn-secondary dropdown-toggle" type="button" id="filterDropdown"
+                                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                                    style="background-color: #f8f9fc; color: #5a5c69; border-color: #d1d3e2;">
                                     <i class="fas fa-filter text-primary"></i> Semestre
                                 </button>
-                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="filterDropdown" id="materiasFilterMenu">
-                                    <h6 class="dropdown-header font-weight-bold text-primary">Materias de tu semestre:</h6>
+                                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                                    aria-labelledby="filterDropdown" id="materiasFilterMenu">
+                                    <h6 class="dropdown-header font-weight-bold text-primary">Materias de tu semestre:
+                                    </h6>
                                     <!-- Las materias se insertarán aquí dinámicamente -->
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger" href="#" id="clearFilterBtn"><i class="fas fa-times mr-2"></i> Limpiar Filtro</a>
+                                    <a class="dropdown-item text-danger" href="#" id="clearFilterBtn"><i
+                                            class="fas fa-times mr-2"></i> Limpiar Filtro</a>
                                 </div>
                             </div>
                         </div>
@@ -173,11 +180,13 @@
                             </a>
                             <!-- Dropdown - Alerts -->
                             <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in"
-                                aria-labelledby="alertsDropdown" id="alertsList" style="min-height: 150px; max-height: 350px; overflow-y: auto;">
+                                aria-labelledby="alertsDropdown" id="alertsList"
+                                style="min-height: 150px; max-height: 350px; overflow-y: auto;">
                                 <h6 class="dropdown-header">
                                     Notificaciones
                                 </h6>
-                                <a class="dropdown-item text-center small text-gray-500" href="#">No hay notificaciones</a>
+                                <a class="dropdown-item text-center small text-gray-500" href="#">No hay
+                                    notificaciones</a>
                             </div>
                         </li>
 
@@ -250,8 +259,10 @@
                         <li class="nav-item dropdown no-arrow">
                             <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
                                 data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <span class="mr-2 d-none d-lg-inline text-gray-600 small" id="navUserName">Cargando...</span>
-                                <img class="img-profile rounded-circle" id="navUserFoto" src="img/undraw_profile.svg" style="object-fit: cover;">
+                                <span class="mr-2 d-none d-lg-inline text-gray-600 small"
+                                    id="navUserName">Cargando...</span>
+                                <img class="img-profile rounded-circle" id="navUserFoto" src="img/undraw_profile.svg"
+                                    style="object-fit: cover;">
                             </a>
                             <!-- Dropdown - User Information -->
                             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
@@ -276,9 +287,10 @@
                 <!-- Begin Page Content -->
                 <div class="container-fluid">
 
-                                        <!-- SECCIÓN: Dashboard Tutor -->
+                    <!-- SECCIÓN: Dashboard Tutor -->
                     <div id="tutor-dashboard-section" class="seccion-vista" style="display: none;">
-                        <h1 class="h4 mb-4 text-gray-800 border-bottom pb-2"><i class="fas fa-inbox text-primary mr-2"></i>Tus Solicitudes Pendientes</h1>
+                        <h1 class="h4 mb-4 text-gray-800 border-bottom pb-2"><i
+                                class="fas fa-inbox text-primary mr-2"></i>Tus Solicitudes Pendientes</h1>
                         <div class="row mb-5" id="solicitudesTutorPendientesContainer"></div>
                         <div class="d-sm-flex align-items-center justify-content-between mb-4 mt-5">
                             <h1 class="h3 mb-0 text-gray-800">Tus Tutorías (Buscador Global)</h1>
@@ -371,7 +383,8 @@
     </div>
 
     <!-- Tutoria Details Modal-->
-    <div class="modal fade" id="tutoriaModal" tabindex="-1" role="dialog" aria-labelledby="tutoriaModalLabel" aria-hidden="true">
+    <div class="modal fade" id="tutoriaModal" tabindex="-1" role="dialog" aria-labelledby="tutoriaModalLabel"
+        aria-hidden="true">
         <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content shadow-lg border-0" style="border-radius: 15px; overflow: hidden;">
                 <div class="modal-header bg-gradient-primary text-white py-3">
@@ -387,22 +400,32 @@
                             <div class="row align-items-center">
                                 <div class="col-md-4 text-center mb-3 mb-md-0">
                                     <div class="position-relative d-inline-block">
-                                        <img id="modalTutorFoto" src="img/undraw_profile.svg" alt="Foto de perfil" class="img-fluid rounded-circle shadow-sm border border-success" style="width: 140px; height: 140px; object-fit: cover;">
-                                        <span id="modalTutorBadge" class="badge badge-success position-absolute" style="bottom: 5px; right: 5px; font-size: 0.8rem; padding: 5px 10px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.15);">Tutor</span>
+                                        <img id="modalTutorFoto" src="img/undraw_profile.svg" alt="Foto de perfil"
+                                            class="img-fluid rounded-circle shadow-sm border border-success"
+                                            style="width: 140px; height: 140px; object-fit: cover;">
+                                        <span id="modalTutorBadge" class="badge badge-success position-absolute"
+                                            style="bottom: 5px; right: 5px; font-size: 0.8rem; padding: 5px 10px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.15);">Tutor</span>
                                     </div>
                                 </div>
                                 <div class="col-md-8">
-                                    <h4 class="font-weight-bold text-gray-800 mb-1" id="modalTutorNombre">Nombre del Tutor</h4>
-                                    <p class="text-xs text-uppercase font-weight-bold text-primary mb-3" id="modalTutorRol">Estudiante / Docente</p>
-                                    
+                                    <h4 class="font-weight-bold text-gray-800 mb-1" id="modalTutorNombre">Nombre del
+                                        Tutor</h4>
+                                    <p class="text-xs text-uppercase font-weight-bold text-primary mb-3"
+                                        id="modalTutorRol">Estudiante / Docente</p>
+
                                     <div class="row text-gray-700">
                                         <div class="col-sm-6 mb-2">
-                                            <div class="text-xs text-gray-500 font-weight-bold"><i class="fas fa-envelope mr-1 text-primary"></i> Correo Electrónico</div>
-                                            <span id="modalTutorCorreo" class="small font-weight-bold">correo@ejemplo.com</span>
+                                            <div class="text-xs text-gray-500 font-weight-bold"><i
+                                                    class="fas fa-envelope mr-1 text-primary"></i> Correo Electrónico
+                                            </div>
+                                            <span id="modalTutorCorreo"
+                                                class="small font-weight-bold">correo@ejemplo.com</span>
                                         </div>
                                         <div class="col-sm-6 mb-2">
-                                            <div class="text-xs text-gray-500 font-weight-bold"><i class="fas fa-phone mr-1 text-primary"></i> Teléfono</div>
-                                            <span id="modalTutorTelefono" class="small font-weight-bold">1234567890</span>
+                                            <div class="text-xs text-gray-500 font-weight-bold"><i
+                                                    class="fas fa-phone mr-1 text-primary"></i> Teléfono</div>
+                                            <span id="modalTutorTelefono"
+                                                class="small font-weight-bold">1234567890</span>
                                         </div>
                                         <div class="col-sm-12 mt-2" id="modalTutorExtraContainer">
                                             <!-- Aquí se inserta carrera/semestre para alumnos, o grado para maestros -->
@@ -419,17 +442,21 @@
                     <!-- CV Section -->
                     <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; overflow: hidden;">
                         <div class="card-header bg-white py-3 border-0">
-                            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-file-pdf mr-2"></i>Curriculum Vitae (CV)</h6>
+                            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-file-pdf mr-2"></i>Curriculum
+                                Vitae (CV)</h6>
                         </div>
-                        <div class="card-body p-0" id="modalCvContainer" style="height: 380px; background-color: #eaecf4;">
+                        <div class="card-body p-0" id="modalCvContainer"
+                            style="height: 380px; background-color: #eaecf4;">
                             <!-- El iframe se cargará aquí si hay un CV -->
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-white border-top-0 py-3">
-                    <button class="btn btn-secondary px-4 font-weight-bold" type="button" data-dismiss="modal" style="border-radius: 8px;">Cerrar</button>
-                    <button id="btnSolicitarTutoria" class="btn btn-success px-4 font-weight-bold" type="button" style="border-radius: 8px; transition: all 0.2s;">
-                       Solicitar Tutoría
+                    <button class="btn btn-secondary px-4 font-weight-bold" type="button" data-dismiss="modal"
+                        style="border-radius: 8px;">Cerrar</button>
+                    <button id="btnSolicitarTutoria" class="btn btn-success px-4 font-weight-bold" type="button"
+                        style="border-radius: 8px; transition: all 0.2s;">
+                        Solicitar Tutoría
                     </button>
                 </div>
             </div>
@@ -465,24 +492,24 @@
 
             // Rellenar datos
             document.getElementById('modalTutorNombre').textContent = tutoria.tutor_nombre;
-            
+
             // Determinar si es docente o estudiante
             const modalTutorRol = document.getElementById('modalTutorRol');
             const modalTutorBadge = document.getElementById('modalTutorBadge');
             const extraContainer = document.getElementById('modalTutorExtraContainer');
             extraContainer.innerHTML = '';
-            
+
             const esDocente = !!(tutoria.maestro_correo || tutoria.maestro_telefono || tutoria.maestro_grado);
-            
+
             if (esDocente) {
                 modalTutorRol.textContent = 'Docente / Maestro';
                 modalTutorRol.className = 'text-xs text-uppercase font-weight-bold text-danger mb-3';
                 modalTutorBadge.textContent = 'Docente';
                 modalTutorBadge.className = 'badge badge-danger position-absolute';
-                
+
                 document.getElementById('modalTutorCorreo').textContent = tutoria.maestro_correo || 'No especificado';
                 document.getElementById('modalTutorTelefono').textContent = tutoria.maestro_telefono || 'No especificado';
-                
+
                 extraContainer.innerHTML = `
                     <div class="text-xs text-gray-500 font-weight-bold"><i class="fas fa-graduation-cap mr-1 text-danger"></i> Último Grado de Estudios</div>
                     <span class="small font-weight-bold">${tutoria.maestro_grado || 'No especificado'}</span>
@@ -492,10 +519,10 @@
                 modalTutorRol.className = 'text-xs text-uppercase font-weight-bold text-success mb-3';
                 modalTutorBadge.textContent = 'Tutor';
                 modalTutorBadge.className = 'badge badge-success position-absolute';
-                
+
                 document.getElementById('modalTutorCorreo').textContent = tutoria.alumno_correo || 'No especificado';
                 document.getElementById('modalTutorTelefono').textContent = tutoria.alumno_telefono || 'No especificado';
-                
+
                 extraContainer.innerHTML = `
                     <div class="row">
                         <div class="col-sm-6 mb-2">
@@ -509,7 +536,7 @@
                     </div>
                 `;
             }
-            
+
             // Foto de perfil
             const tutorFoto = document.getElementById('modalTutorFoto');
             if (esDocente) {
@@ -517,16 +544,16 @@
             } else {
                 tutorFoto.className = 'img-fluid rounded-circle shadow-sm border border-success';
             }
-            
+
             if (tutoria.url_foto_perfil) {
                 tutorFoto.src = `/${tutoria.url_foto_perfil}`;
             } else {
                 tutorFoto.src = 'img/undraw_profile.svg';
             }
-            tutorFoto.onerror = function() {
+            tutorFoto.onerror = function () {
                 this.src = 'img/undraw_profile.svg';
             };
-            
+
             // CV PDF
             const cvContainer = document.getElementById('modalCvContainer');
             if (tutoria.url_cv) {
@@ -542,32 +569,32 @@
                     </div>
                 `;
             }
-            
+
             // Botón Solicitar Tutoría
-                        const btnSolicitar = document.getElementById('btnSolicitarTutoria');
+            const btnSolicitar = document.getElementById('btnSolicitarTutoria');
             btnSolicitar.disabled = false;
             btnSolicitar.className = 'btn btn-success px-4 font-weight-bold';
             btnSolicitar.innerHTML = 'Solicitar Tutoría';
-                
-                // Limpiar event listeners viejos y asociar el nuevo
-                const nuevoBtn = btnSolicitar.cloneNode(true);
-                btnSolicitar.parentNode.replaceChild(nuevoBtn, btnSolicitar);
-                
-                nuevoBtn.addEventListener('click', async () => {
-                    // Evitar que el foco se quede atrapado en el SweetAlert cuando se cierra
-                    $(document).on('hidden.bs.modal', function () {
-                        if ($('.swal2-container').length) {
-                            $(document).off('focusin.bs.modal');
-                        }
-                    });
 
-                    // Evitar que Bootstrap bloquee el foco del SweetAlert2 sin cerrar el modal de fondo
-                    $(document).off('focusin.bs.modal');
+            // Limpiar event listeners viejos y asociar el nuevo
+            const nuevoBtn = btnSolicitar.cloneNode(true);
+            btnSolicitar.parentNode.replaceChild(nuevoBtn, btnSolicitar);
 
-                    // Mostrar alerta de confirmación
-                    const confirmAction = await Swal.fire({
-                        title: '¿Solicitar tutoría?',
-                        html: `
+            nuevoBtn.addEventListener('click', async () => {
+                // Evitar que el foco se quede atrapado en el SweetAlert cuando se cierra
+                $(document).on('hidden.bs.modal', function () {
+                    if ($('.swal2-container').length) {
+                        $(document).off('focusin.bs.modal');
+                    }
+                });
+
+                // Evitar que Bootstrap bloquee el foco del SweetAlert2 sin cerrar el modal de fondo
+                $(document).off('focusin.bs.modal');
+
+                // Mostrar alerta de confirmación
+                const confirmAction = await Swal.fire({
+                    title: '¿Solicitar tutoría?',
+                    html: `
                             <p class="text-muted small mb-3">¿Deseas solicitar la tutoría de "<strong>${tutoria.materia}</strong>" con <strong>${tutoria.tutor_nombre}</strong>?</p>
                             <div class="text-left mt-3">
                                 <label for="swal-input-temas" class="small font-weight-bold text-gray-700">Temas requeridos:</label>
@@ -581,94 +608,94 @@
                                 </div>
                             </div>
                         `,
-                        icon: 'question',
-                        showCancelButton: true,
-                        confirmButtonText: 'Sí, solicitar',
-                        cancelButtonText: 'Cancelar',
-                        confirmButtonColor: '#28a745',
-                        cancelButtonColor: '#6c757d',
-                        didOpen: () => {
-                            const textarea = document.getElementById('swal-input-temas');
-                            const counter = document.getElementById('char-counter');
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, solicitar',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#4B70DC',
+                    cancelButtonColor: '#6c757d',
+                    didOpen: () => {
+                        const textarea = document.getElementById('swal-input-temas');
+                        const counter = document.getElementById('char-counter');
+                        textarea.focus();
+                        textarea.addEventListener('input', () => {
+                            const len = textarea.value.length;
+                            counter.textContent = `${len} / 256`;
+                            if (len >= 30 && len <= 256) {
+                                counter.className = 'text-success small ml-auto font-weight-bold';
+                                textarea.style.borderColor = '#4B70DC';
+                                document.getElementById('swal-input-error').style.display = 'none';
+                            } else {
+                                counter.className = 'text-muted small ml-auto';
+                                textarea.style.borderColor = '#d1d3e2';
+                            }
+                        });
+                    },
+                    preConfirm: () => {
+                        const temas = document.getElementById('swal-input-temas').value.trim();
+                        const errorDiv = document.getElementById('swal-input-error');
+                        const textarea = document.getElementById('swal-input-temas');
+
+                        if (!temas) {
+                            errorDiv.textContent = '¡Debes escribir algo obligatoriamente!';
+                            errorDiv.style.display = 'block';
+                            textarea.style.borderColor = '#dc3545';
                             textarea.focus();
-                            textarea.addEventListener('input', () => {
-                                const len = textarea.value.length;
-                                counter.textContent = `${len} / 256`;
-                                if (len >= 30 && len <= 256) {
-                                    counter.className = 'text-success small ml-auto font-weight-bold';
-                                    textarea.style.borderColor = '#28a745';
-                                    document.getElementById('swal-input-error').style.display = 'none';
-                                } else {
-                                    counter.className = 'text-muted small ml-auto';
-                                    textarea.style.borderColor = '#d1d3e2';
-                                }
-                            });
-                        },
-                        preConfirm: () => {
-                            const temas = document.getElementById('swal-input-temas').value.trim();
-                            const errorDiv = document.getElementById('swal-input-error');
-                            const textarea = document.getElementById('swal-input-temas');
-                            
-                            if (!temas) {
-                                errorDiv.textContent = '¡Debes escribir algo obligatoriamente!';
-                                errorDiv.style.display = 'block';
-                                textarea.style.borderColor = '#dc3545';
-                                textarea.focus();
-                                return false;
-                            }
-                            if (temas.length < 30) {
-                                errorDiv.textContent = `Faltan caracteres. Escribiste ${temas.length} de los 30 mínimos requeridos.`;
-                                errorDiv.style.display = 'block';
-                                textarea.style.borderColor = '#dc3545';
-                                textarea.focus();
-                                return false;
-                            }
-                            if (temas.length > 256) {
-                                errorDiv.textContent = 'Excediste el límite de caracteres (máximo 256).';
-                                errorDiv.style.display = 'block';
-                                textarea.style.borderColor = '#dc3545';
-                                textarea.focus();
-                                return false;
-                            }
-                            
-                            return temas;
+                            return false;
                         }
-                    });
-                    
-                    if (confirmAction.isConfirmed) {
-                        const temas = confirmAction.value;
-                        const ok = await gestionarBorradorIA(
-                            `/api/tutorias/${tutoria.idtutoria}/draft-solicitar`,
-                            `/api/tutorias/${tutoria.idtutoria}/solicitar`,
-                            { temas },
-                            { temas },
-                            'Correo de Solicitud',
-                            'Tutoría solicitada correctamente.'
-                        );
-                        if (ok) {
-                            $('#tutoriaModal').modal('hide');
-                            const responseTut = await fetch('/api/tutorias');
-                            const resultTut = await responseTut.json();
-                            if (resultTut.success && resultTut.data) {
-                                todasLasTutorias = resultTut.data;
-                                const searchInput = document.getElementById('searchInput');
-                                filterTutorias(searchInput ? searchInput.value : '');
-                            }
+                        if (temas.length < 30) {
+                            errorDiv.textContent = `Faltan caracteres. Escribiste ${temas.length} de los 30 mínimos requeridos.`;
+                            errorDiv.style.display = 'block';
+                            textarea.style.borderColor = '#dc3545';
+                            textarea.focus();
+                            return false;
                         }
+                        if (temas.length > 256) {
+                            errorDiv.textContent = 'Excediste el límite de caracteres (máximo 256).';
+                            errorDiv.style.display = 'block';
+                            textarea.style.borderColor = '#dc3545';
+                            textarea.focus();
+                            return false;
+                        }
+
+                        return temas;
                     }
                 });
-            
+
+                if (confirmAction.isConfirmed) {
+                    const temas = confirmAction.value;
+                    const ok = await gestionarBorradorIA(
+                        `/api/tutorias/${tutoria.idtutoria}/draft-solicitar`,
+                        `/api/tutorias/${tutoria.idtutoria}/solicitar`,
+                        { temas },
+                        { temas },
+                        'Correo de Solicitud',
+                        'Tutoría solicitada correctamente.'
+                    );
+                    if (ok) {
+                        $('#tutoriaModal').modal('hide');
+                        const responseTut = await fetch('/api/tutorias');
+                        const resultTut = await responseTut.json();
+                        if (resultTut.success && resultTut.data) {
+                            todasLasTutorias = resultTut.data;
+                            const searchInput = document.getElementById('searchInput');
+                            filterTutorias(searchInput ? searchInput.value : '');
+                        }
+                    }
+                }
+            });
+
             // Mostrar modal
             $('#tutoriaModal').modal('show');
         }
 
-        
+
 
 
         function renderTutoriasAsesorado(tutorias, materiasInteresClaves) {
             const deInteres = tutorias.filter(t => materiasInteresClaves.includes(t.clave));
             const otras = tutorias.filter(t => !materiasInteresClaves.includes(t.clave));
-            
+
             renderTutorias(deInteres, 'materiasInteresContainer');
             renderTutorias(otras, 'materiasContainer');
         }
@@ -750,7 +777,7 @@
                                             btn.disabled = false;
                                             btn.textContent = 'Reactivar Cuenta';
                                         }
-                                    } catch(e) { Swal.fire('Error', 'Fallo al conectar', 'error'); }
+                                    } catch (e) { Swal.fire('Error', 'Fallo al conectar', 'error'); }
                                 });
                             }
                             $('#bajaBlockModal').modal('show');
@@ -761,8 +788,8 @@
                         const navUserFoto = document.getElementById('navUserFoto');
                         if (navUserName) navUserName.textContent = user.nombre || 'Usuario';
                         if (navUserFoto && user.url_foto_perfil) navUserFoto.src = '/' + user.url_foto_perfil;
-                        
-                                                if (user.role === 'tutor') {
+
+                        if (user.role === 'tutor') {
                             document.querySelectorAll('.nav-tutor-dashboard, .nav-pendientes, .nav-aceptadas, .nav-rechazadas').forEach(el => el.style.display = 'block');
                             mostrarSeccion('tutor-dashboard');
                             cargarSolicitudesTutor();
@@ -781,7 +808,7 @@
                     const menu = document.getElementById('materiasFilterMenu');
                     const separator = menu.querySelector('.dropdown-divider');
                     const header = menu.querySelector('.dropdown-header');
-                    
+
                     if (resultMe.data.materias_semestre && resultMe.data.materias_semestre.length > 0) {
                         resultMe.data.materias_semestre.forEach(materia => {
                             const item = document.createElement('a');
@@ -835,7 +862,7 @@
                         if (searchInput) searchInput.value = e.target.value; // Sincronizar
                     });
                 }
-                
+
                 // Limpiar Filtro
                 const clearFilterBtn = document.getElementById('clearFilterBtn');
                 if (clearFilterBtn) {
@@ -852,11 +879,11 @@
             }
         });
 
-        
+
         async function gestionarBorradorIA(draftEndpoint, finalEndpoint, payloadDraft, payloadFinal, modalTitle, finalSuccessMsg) {
             let draftGenerado = '';
             let enviar = false;
-            
+
             while (!enviar) {
                 Swal.fire({
                     title: 'Generando correo con IA...',
@@ -872,14 +899,14 @@
                         body: JSON.stringify(payloadDraft)
                     });
                     const data = await res.json();
-                    
+
                     if (!data.success) {
                         Swal.fire('Error', data.message || 'No se pudo generar el correo.', 'error');
                         return false;
                     }
-                    
+
                     draftGenerado = data.draft;
-                    
+
                     const result = await Swal.fire({
                         title: modalTitle,
                         html: `
@@ -892,8 +919,8 @@
                         confirmButtonText: '<i class="fas fa-paper-plane mr-1"></i> Enviar Correo',
                         denyButtonText: '<i class="fas fa-sync-alt mr-1"></i> Generar Otro',
                         cancelButtonText: 'Cancelar',
-                        confirmButtonColor: '#28a745',
-                        denyButtonColor: '#17a2b8',
+                        confirmButtonColor: '#4B70DC',
+                        denyButtonColor: '#4B70DC',
                         preConfirm: () => {
                             return document.getElementById('swal-draft-email').value;
                         }
@@ -927,7 +954,7 @@
                     body: JSON.stringify(payloadFinal)
                 });
                 const data = await res.json();
-                
+
                 if (data.success) {
                     await Swal.fire('¡Éxito!', finalSuccessMsg, 'success');
                     return true;
@@ -980,7 +1007,7 @@
         function generarCardSolicitud(sol, esTutor) {
             const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : 'Fecha no definida';
             const foto = sol.url_foto_perfil ? '/' + sol.url_foto_perfil : 'img/undraw_profile.svg';
-            
+
             let statusBadge = '';
             let borderColor = '';
             if (sol.status === 0) {
@@ -1050,15 +1077,15 @@
             try {
                 const res = await fetch('/api/tutor/solicitudes');
                 const result = await res.json();
-                
+
                 const pendientesContainer = document.getElementById('solicitudesTutorPendientesContainer');
                 const aceptadasContainer = document.getElementById('aceptadasContainer');
                 const rechazadasContainer = document.getElementById('rechazadasContainer');
-                
+
                 pendientesContainer.innerHTML = '';
                 aceptadasContainer.innerHTML = '';
                 rechazadasContainer.innerHTML = '';
-                
+
                 if (result.success && result.data) {
                     // Populate Tutorias Activas in Tutor Dashboard
                     // document.getElementById('materiasTutorContainer').innerHTML = '';
@@ -1066,12 +1093,12 @@
 
                     let pend = 0, acep = 0, rech = 0;
                     let alertasHTML = '<h6 class="dropdown-header">Notificaciones</h6>';
-                    
+
                     result.data.forEach(sol => {
                         const html = generarCardSolicitud(sol, true);
-                        if (sol.status === 0) { 
-                            pendientesContainer.innerHTML += html; 
-                            pend++; 
+                        if (sol.status === 0) {
+                            pendientesContainer.innerHTML += html;
+                            pend++;
                             const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
                             alertasHTML += `
                                 <a class="dropdown-item d-flex align-items-center" href="#" onclick="mostrarSeccion('tutor-dashboard'); return false;">
@@ -1093,7 +1120,7 @@
                     if (pend === 0) {
                         alertasHTML += '<a class="dropdown-item text-center small text-gray-500" href="#">No hay nuevas notificaciones</a>';
                     }
-                    
+
                     document.getElementById('alertsCounter').textContent = pend > 0 ? pend + '+' : '';
                     document.getElementById('alertsList').innerHTML = alertasHTML;
 
@@ -1110,15 +1137,15 @@
             try {
                 const res = await fetch('/api/asesorado/solicitudes');
                 const result = await res.json();
-                
+
                 const pendientesContainer = document.getElementById('pendientesContainer');
                 const aceptadasContainer = document.getElementById('aceptadasContainer');
                 const rechazadasContainer = document.getElementById('rechazadasContainer');
-                
+
                 pendientesContainer.innerHTML = '';
                 aceptadasContainer.innerHTML = '';
                 rechazadasContainer.innerHTML = '';
-                
+
                 if (result.success && result.data) {
                     let pend = 0, acep = 0, rech = 0;
                     let alertasHTML = '<h6 class="dropdown-header">Notificaciones</h6>';
@@ -1127,9 +1154,9 @@
                     result.data.forEach(sol => {
                         const html = generarCardSolicitud(sol, false);
                         if (sol.status === 0) { pendientesContainer.innerHTML += html; pend++; }
-                        else if (sol.status === 1) { 
-                            aceptadasContainer.innerHTML += html; 
-                            acep++; 
+                        else if (sol.status === 1) {
+                            aceptadasContainer.innerHTML += html;
+                            acep++;
                             alertasCount++;
                             const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
                             alertasHTML += `
@@ -1145,9 +1172,9 @@
                                     </div>
                                 </a>`;
                         }
-                        else { 
-                            rechazadasContainer.innerHTML += html; 
-                            rech++; 
+                        else {
+                            rechazadasContainer.innerHTML += html;
+                            rech++;
                             alertasCount++;
                             const fecha = sol.fecha_hora ? new Date(sol.fecha_hora).toLocaleDateString('es-MX') : '';
                             alertasHTML += `
@@ -1168,7 +1195,7 @@
                     if (alertasCount === 0) {
                         alertasHTML += '<a class="dropdown-item text-center small text-gray-500" href="#">No hay nuevas notificaciones</a>';
                     }
-                    
+
                     document.getElementById('alertsCounter').textContent = alertasCount > 0 ? alertasCount + '+' : '';
                     document.getElementById('alertsList').innerHTML = alertasHTML;
 
@@ -1180,12 +1207,12 @@
                 console.error("Error cargando solicitudes asesorado:", err);
             }
         }
-        
+
         // Sobrescribir renderTutorias para aceptar contenedor custom
         function renderTutorias(tutorias, targetId = 'materiasContainer') {
             const container = document.getElementById(targetId);
             if (!container) return;
-            container.innerHTML = ''; 
+            container.innerHTML = '';
 
             if (tutorias.length > 0) {
                 tutorias.forEach(tutoria => {
@@ -1217,8 +1244,8 @@
                             </div>
                         </div>
                     `;
-                    col.querySelector('.card').addEventListener('mouseenter', function() { this.style.transform = 'scale(1.03)'; });
-                    col.querySelector('.card').addEventListener('mouseleave', function() { this.style.transform = 'scale(1)'; });
+                    col.querySelector('.card').addEventListener('mouseenter', function () { this.style.transform = 'scale(1.03)'; });
+                    col.querySelector('.card').addEventListener('mouseleave', function () { this.style.transform = 'scale(1)'; });
                     col.querySelector('.card').addEventListener('click', () => { abrirModalDetalles(tutoria); });
                     container.appendChild(col);
                 });

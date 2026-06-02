@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const ul = document.createElement('ul');
                 ul.className = 'list-unstyled mt-2 pl-3 py-2';
                 ul.style.display = isCurrent ? 'block' : 'none';
-                ul.style.borderLeft = '3px solid #008B8B';
+                ul.style.borderLeft = '3px solid #4B70DC';
 
                 toggleBtn.addEventListener('click', () => {
                     const isHidden = ul.style.display === 'none';
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         materiasSeleccionadas.forEach((nombre, clave) => {
             const tag = document.createElement('span');
             tag.className = 'badge d-flex align-items-center p-2 text-white';
-            tag.style.backgroundColor = '#008B8B';
+            tag.style.backgroundColor = '#4B70DC';
             tag.style.fontSize = '0.9rem';
             tag.style.borderRadius = '0.5rem';
 

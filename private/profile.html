@@ -19,7 +19,7 @@
         }
         /* Profile header gradient */
         .profile-header {
-            background: linear-gradient(135deg, #008B8B 0%, #1a365d 100%);
+            background: linear-gradient(135deg, #4B70DC 0%, #1a365d 100%);
             height: 180px;
             border-radius: 1rem 1rem 0 0;
             position: relative;
@@ -73,19 +73,19 @@
             color: #1976d2;
         }
         .btn-edit-specialty {
-            background: rgba(0, 139, 139, 0.1);
-            color: #008B8B;
-            border: 2px solid #008B8B;
+            background: rgba(75, 112, 220, 0.1);
+            color: #4B70DC;
+            border: 2px solid #4B70DC;
             border-radius: 25px;
             padding: 8px 20px;
             font-weight: 700;
             transition: all 0.3s ease;
         }
         .btn-edit-specialty:hover {
-            background: #008B8B;
+            background: #4B70DC;
             color: white;
             transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(0, 139, 139, 0.3);
+            box-shadow: 0 4px 10px rgba(75, 112, 220, 0.3);
         }
         .semester-btn {
             background-color: #eaecf4;
@@ -101,8 +101,8 @@
             padding: 5px 0;
         }
         .custom-checkbox .custom-control-input:checked~.custom-control-label::before {
-            background-color: #008B8B;
-            border-color: #008B8B;
+            background-color: #4B70DC;
+            border-color: #4B70DC;
         }
         .custom-control-label {
             cursor: pointer;
@@ -121,7 +121,7 @@
             color: #1e1e2f !important;
         }
         .modal-header-custom {
-            background-color: #008B8B;
+            background-color: #4B70DC;
             color: white;
             border-radius: 1rem 1rem 0 0;
         }
@@ -229,7 +229,7 @@
                 </div>
                 <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
                     <button type="button" class="btn btn-secondary px-4 fw-bold" data-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary px-4 fw-bold" style="background-color: #008B8B; border-color: #008B8B;" id="btnSaveMaterias">Guardar Cambios</button>
+                    <button type="button" class="btn btn-primary px-4 fw-bold" style="background-color: #4B70DC; border-color: #4B70DC;" id="btnSaveMaterias">Guardar Cambios</button>
                 </div>
             </div>
         </div>
@@ -606,7 +606,7 @@
                 const ulList = document.createElement('ul');
                 ulList.className = 'list-unstyled mt-2 ps-3 py-2';
                 ulList.style.display = 'none';
-                ulList.style.borderLeft = '3px solid #008B8B';
+                ulList.style.borderLeft = '3px solid #4B70DC';
                 
                 btnHeader.onclick = () => {
                     const isHidden = ulList.style.display === 'none';
@@ -801,7 +801,7 @@
                 text: warningText,
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonColor: newStatus === 1 ? '#f6c23e' : '#1cc88a',
+                confirmButtonColor: newStatus === 1 ? '#f6c23e' : '#4B70DC',
                 cancelButtonColor: '#858796',
                 confirmButtonText: `Sí, ${actionText}`,
                 cancelButtonText: 'Cancelar'

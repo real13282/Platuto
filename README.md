@@ -9,7 +9,7 @@ Características principales:
 - Integración con Qwen 2.5 para redacción inteligente de correos transaccionales.
 
 
-
+Historia de Usuario	
 Como usuario quiero poder visualizar una página de inicio en la cual me permita iniciar sesión con un usuario registrado o en caso de no tenerlo, me permita registrarse.
 Como alumno quiero poder compartir mis conocimientos dándome de alta como tutor para contribuir con el aprendizaje colaborativo.	
 Como profesor quiero poder compartir mis conocimientos dándome de alta como tutor para contribuir con el aprendizaje colaborativo.	

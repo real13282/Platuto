@@ -1,4 +1,6 @@
 const express = require('express');
+const http = require('http');
+const { Server } = require("socket.io");
 const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
@@ -12,9 +14,34 @@ const { redactarCorreoSolicitud, redactarCorreoRespuesta } = require('./aiServic
 const fotoPerfilTDir = path.join(__dirname, 'private', 'fotoPerfilT');
 const fotoPerfilADir = path.join(__dirname, 'private', 'fotoPerfilA');
 const cvDir = path.join(__dirname, 'private', 'cv');
+const chatUploadsDir = path.join(__dirname, 'private', 'chatUploads');
 if (!fs.existsSync(fotoPerfilTDir)) fs.mkdirSync(fotoPerfilTDir, { recursive: true });
 if (!fs.existsSync(fotoPerfilADir)) fs.mkdirSync(fotoPerfilADir, { recursive: true });
 if (!fs.existsSync(cvDir)) fs.mkdirSync(cvDir, { recursive: true });
+if (!fs.existsSync(chatUploadsDir)) fs.mkdirSync(chatUploadsDir, { recursive: true });
+
+// ─── Configuración de Multer para Chat ───────────────────────────────────────
+const storageChat = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, chatUploadsDir);
+    },
+    filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, 'chat-' + uniqueSuffix + path.extname(file.originalname));
+    }
+});
+const uploadChat = multer({
+    storage: storageChat,
+    limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB límite solicitado por el usuario
+    fileFilter: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase().replace(/^\./, '');
+        const blacklist = ['exe', 'msi', 'bat', 'cmd', 'sh', 'bash', 'bin', 'jar', 'com', 'vbs', 'scr', 'pif', 'hta', 'cpl', 'msc', 'reg', 'ps1', 'psm1', 'psd1', 'lnk', 'wsf', 'inf', 'run', 'pkg', 'app', 'vbe', 'jse'];
+        if (blacklist.includes(ext)) {
+            return cb(new Error('Archivos ejecutables no están permitidos por razones de seguridad.'));
+        }
+        cb(null, true);
+    }
+});
 
 // ─── Configuración de Multer para tutor maestro ──────────────────────────────
 const storageTutorMaestro = multer.diskStorage({
@@ -136,47 +163,50 @@ async function setupDatabase() {
         }
     }
 
+    try {
+        await knex.raw(`
+            CREATE TABLE IF NOT EXISTS ChatMessages (
+                idMessage INTEGER PRIMARY KEY AUTOINCREMENT,
+                idAsesoria INTEGER NOT NULL,
+                senderId INTEGER NOT NULL,
+                senderRole TEXT NOT NULL,
+                messageType TEXT NOT NULL,
+                content TEXT NOT NULL,
+                timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (idAsesoria) REFERENCES asesoria(idAsesoria)
+            )
+        `);
+        console.log("✅ Tabla ChatMessages verificada/creada.");
+    } catch (err) {
+        console.error("❌ Error creando tabla ChatMessages:", err.message);
+    }
 
-    // Ejecutar migración V4 (teléfono) manual para Asesorados y Tutores
-    const sqlV4Path = path.join(__dirname, 'migrations', 'V4__add_telefono.sql');
-    if (fs.existsSync(sqlV4Path)) {
-        try {
-            const v4Content = fs.readFileSync(sqlV4Path, 'utf8');
-            const v4Queries = v4Content.split(';').filter(q => q.trim() !== '');
-            for (let q of v4Queries) {
-                try {
-                    await knex.raw(q);
-                    console.log("✅ Migración V4 ejecutada:", q);
-                } catch (err) {
-                    if (!err.message.includes('duplicate column name')) {
-                        console.error("❌ Error en V4:", err.message);
-                    }
-                }
-            }
-        } catch (err) {
-            console.error("❌ Error leyendo V4:", err.message);
+    try {
+        await knex.raw(`ALTER TABLE ChatMessages ADD COLUMN isRead INTEGER DEFAULT 0`);
+        console.log("✅ Columna isRead agregada a ChatMessages.");
+    } catch (err) {
+        if (!err.message.includes('duplicate column name') && !err.message.includes('already exists')) {
+            console.error("❌ Error migrando columna isRead:", err.message);
         }
     }
 
-    // Ejecutar migración V5 (tabla asesoria) manual
-    const sqlV5Path = path.join(__dirname, 'migrations', 'V5__add_asesoria_columns.sql');
-    if (fs.existsSync(sqlV5Path)) {
-        try {
-            const v5Content = fs.readFileSync(sqlV5Path, 'utf8');
-            const v5Queries = v5Content.split(';').filter(q => q.trim() !== '');
-            for (let q of v5Queries) {
-                try {
-                    await knex.raw(q);
-                    console.log("✅ Migración V5 ejecutada:", q);
-                } catch (err) {
-                    if (!err.message.includes('duplicate column name')) {
-                        console.error("❌ Error en V5:", err.message);
-                    }
-                }
-            }
-        } catch (err) {
-            console.error("❌ Error leyendo V5:", err.message);
-        }
+    try {
+        await knex.raw(`
+            CREATE TABLE IF NOT EXISTS CalificacionesTutor (
+                idCalificacion INTEGER PRIMARY KEY AUTOINCREMENT,
+                idAsesoria INTEGER NOT NULL UNIQUE,
+                idtutor INTEGER NOT NULL,
+                idasesorados INTEGER NOT NULL,
+                calificacion INTEGER NOT NULL CHECK(calificacion >= 1 AND calificacion <= 5),
+                fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(idAsesoria) REFERENCES asesoria(idAsesoria),
+                FOREIGN KEY(idtutor) REFERENCES Tutores(idTutores),
+                FOREIGN KEY(idasesorados) REFERENCES Asesorados(idasesorados)
+            )
+        `);
+        console.log("✅ Tabla CalificacionesTutor verificada/creada.");
+    } catch (err) {
+        console.error("❌ Error creando tabla CalificacionesTutor:", err.message);
     }
 
     // Insertar Semilla si la tabla alumnos está vacía (V2__seed.sql)
@@ -193,30 +223,6 @@ async function setupDatabase() {
         }
     } catch (err) { console.error("❌ Error Semilla:", err.message); }
 
-    // Configurar e insertar datos para Tutorías si la tabla no existe o está vacía (V3__tutorias.sql)
-    const sqlTutoriasPath = path.join(__dirname, 'migrations', 'V3__tutorias.sql');
-    if (fs.existsSync(sqlTutoriasPath)) {
-        try {
-            const hasTutoriasTable = await knex.schema.hasTable('Tutorias');
-            if (!hasTutoriasTable) {
-                const tutoriasContent = fs.readFileSync(sqlTutoriasPath, 'utf8');
-                const tutoriasQueries = tutoriasContent.split(';').filter(q => q.trim() !== '');
-                for (let q of tutoriasQueries) { await knex.raw(q); }
-                console.log("✅ Tabla Tutorias y semilla cargada.");
-            } else {
-                const [{ total }] = await knex('Tutorias').count('* as total');
-                if (total === 0) {
-                     const tutoriasContent = fs.readFileSync(sqlTutoriasPath, 'utf8');
-                     const tutoriasQueries = tutoriasContent.split(';').filter(q => q.trim() !== '');
-                     // Saltarse el CREATE TABLE si ya existe (pero arriba ya se chequea)
-                     for (let q of tutoriasQueries) { await knex.raw(q); }
-                     console.log("✅ Tabla Tutorias ya existía, pero se insertó semilla.");
-                }
-            }
-        } catch (err) {
-            console.error("❌ Error Tutorias:", err.message);
-        }
-    }
 }
 
 setupDatabase();
@@ -224,7 +230,69 @@ setupDatabase();
 
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: { origin: "*", methods: ["GET", "POST"] }
+});
 const PORT = process.env.PORT || 3000;
+
+// Configuración de Socket.io
+io.use((socket, next) => {
+    // Extraer token de las cookies
+    let token;
+    if (socket.handshake.headers.cookie) {
+        const cookies = socket.handshake.headers.cookie.split(';');
+        for (let c of cookies) {
+            const [key, value] = c.trim().split('=');
+            if (key === 'token') token = value;
+        }
+    }
+    if (!token) return next(new Error('Authentication error'));
+    
+    try {
+        const decoded = jwt.verify(token, SECRET_KEY);
+        socket.user = decoded;
+        next();
+    } catch (err) {
+        next(new Error('Authentication error'));
+    }
+});
+
+io.on('connection', (socket) => {
+    console.log(`Usuario conectado al socket: ${socket.user.id}`);
+
+    // Unirse a la sala de una asesoría específica
+    socket.on('join room', (idAsesoria) => {
+        socket.join(`asesoria_${idAsesoria}`);
+        console.log(`Usuario ${socket.user.id} se unió a la sala asesoria_${idAsesoria}`);
+    });
+
+    // Recibir un mensaje del cliente y guardarlo/emitirlo
+    socket.on('chat message', async (msgData) => {
+        const { idAsesoria, messageType, content } = msgData;
+        try {
+            // Determinar rol
+            const role = socket.user.role;
+            const insertId = await knex('ChatMessages').insert({
+                idAsesoria,
+                senderId: socket.user.id,
+                senderRole: role,
+                messageType,
+                content
+            });
+            const [newMsg] = await knex('ChatMessages').where({ idMessage: insertId[0] });
+            
+            // Emitir a todos en la sala (incluyendo el emisor)
+            io.to(`asesoria_${idAsesoria}`).emit('chat message', newMsg);
+        } catch (err) {
+            console.error('Error guardando mensaje:', err);
+        }
+    });
+
+    socket.on('disconnect', () => {
+        console.log(`Usuario desconectado: ${socket.user.id}`);
+    });
+});
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -234,7 +302,7 @@ app.use(cookieParser());
 const authMiddleware = (req, res, next) => {
     // Excluir de autenticación los endpoints de login y registro
     if (
-        req.path.startsWith('/api/login') || 
+        req.path.startsWith('/api/login') ||
         req.path.startsWith('/api/register') ||
         req.path.startsWith('/api/alumnos') ||
         req.path.startsWith('/api/maestro') ||
@@ -511,6 +579,19 @@ app.get('/api/maestro/:nocontrol', async (req, res) => {
 
         const tutor = await knex('Tutores').where({ idmaestro: maestro.idmaestro }).first();
 
+        let tutor_promedio = 0;
+        let tutor_total_calificaciones = 0;
+        if (tutor) {
+            const stats = await knex('CalificacionesTutor')
+                .where({ idtutor: tutor.idTutores })
+                .select(knex.raw('AVG(calificacion) as promedio'), knex.raw('COUNT(calificacion) as total'))
+                .first();
+            if (stats && stats.total > 0) {
+                tutor_promedio = Math.round(stats.promedio * 10) / 10;
+                tutor_total_calificaciones = stats.total;
+            }
+        }
+
         const nombreCompleto = [maestro.apellidopat, maestro.apellidomat, maestro.nombre]
             .filter(Boolean).join(' ');
 
@@ -523,7 +604,9 @@ app.get('/api/maestro/:nocontrol', async (req, res) => {
                 telefono: maestro.telefono,
                 gradoEstudio: maestro.ultimoGrado_estudios,
                 is_tutor: !!tutor,
-                tutor_status: tutor ? tutor.status : null
+                tutor_status: tutor ? tutor.status : null,
+                promedio: tutor_promedio,
+                total_calificaciones: tutor_total_calificaciones
             }
         });
     } catch (error) {
@@ -637,19 +720,34 @@ app.get('/api/alumnos/:nocontrol', async (req, res) => {
             if (clave && String(alumno.clave) !== String(clave)) {
                 return res.status(401).json({ success: false, message: 'Clave incorrecta' });
             }
-            
+
             const asesorado = await knex('Asesorados').where({ idalumnos: alumno.idalumnos }).first();
             const tutor = await knex('Tutores').where({ idalumnos: alumno.idalumnos }).first();
-            
-            res.json({ 
-                success: true, 
-                data: { 
-                    ...alumno, 
+
+            let tutor_promedio = 0;
+            let tutor_total_calificaciones = 0;
+            if (tutor) {
+                const stats = await knex('CalificacionesTutor')
+                    .where({ idtutor: tutor.idTutores })
+                    .select(knex.raw('AVG(calificacion) as promedio'), knex.raw('COUNT(calificacion) as total'))
+                    .first();
+                if (stats && stats.total > 0) {
+                    tutor_promedio = Math.round(stats.promedio * 10) / 10;
+                    tutor_total_calificaciones = stats.total;
+                }
+            }
+
+            res.json({
+                success: true,
+                data: {
+                    ...alumno,
                     is_asesorado: !!asesorado,
                     asesorado_status: asesorado ? asesorado.status : null,
                     is_tutor: !!tutor,
-                    tutor_status: tutor ? tutor.status : null
-                } 
+                    tutor_status: tutor ? tutor.status : null,
+                    promedio: tutor_promedio,
+                    total_calificaciones: tutor_total_calificaciones
+                }
             });
         } else {
             res.status(404).json({ success: false, message: 'Alumno no encontrado' });
@@ -712,7 +810,9 @@ app.get('/api/tutorias', async (req, res) => {
                 'Maestro.correo as maestro_correo',
                 'Maestro.telefono as maestro_telefono',
                 'Maestro.ultimoGrado_estudios as maestro_grado',
-                knex.raw("COALESCE(Maestro.nombre || ' ' || Maestro.apellidopat, Alumnos.nombre || ' ' || Alumnos.apellidopat) as tutor_nombre")
+                knex.raw("COALESCE(Maestro.nombre || ' ' || Maestro.apellidopat, Alumnos.nombre || ' ' || Alumnos.apellidopat) as tutor_nombre"),
+                knex.raw("(SELECT ROUND(AVG(calificacion), 1) FROM CalificacionesTutor WHERE idtutor = Tutores.idTutores) as tutor_promedio"),
+                knex.raw("(SELECT COUNT(calificacion) FROM CalificacionesTutor WHERE idtutor = Tutores.idTutores) as tutor_total_calificaciones")
             )
             .where('Tutores.status', 0);
 
@@ -739,7 +839,7 @@ app.get('/api/tutorias', async (req, res) => {
                         tutoriasQuery = tutoriasQuery.where('Tutorias.idtutor', tutor.idTutores);
                     }
                 }
-            } catch (err) {}
+            } catch (err) { }
         }
 
         const tutorias = await tutoriasQuery;
@@ -754,7 +854,7 @@ app.post('/api/tutorias/:id/draft-solicitar', async (req, res) => {
     try {
         const token = req.cookies.token;
         if (!token) return res.status(401).json({ success: false, message: 'No autenticado. Por favor inicie sesión.' });
-        
+
         let decoded;
         try {
             decoded = jwt.verify(token, SECRET_KEY);
@@ -803,7 +903,7 @@ app.post('/api/tutorias/:id/solicitar', async (req, res) => {
     try {
         const token = req.cookies.token;
         if (!token) return res.status(401).json({ success: false, message: 'No autenticado. Por favor inicie sesión.' });
-        
+
         let decoded;
         try {
             decoded = jwt.verify(token, SECRET_KEY);
@@ -822,6 +922,15 @@ app.post('/api/tutorias/:id/solicitar', async (req, res) => {
         const tutoria = await knex('Tutorias').where({ idtutoria: id }).first();
         if (!tutoria) {
             return res.status(404).json({ success: false, message: 'Tutoría no encontrada' });
+        }
+
+        // Verificar si ya existe una solicitud para evitar spam
+        const existingRequest = await knex('asesoria')
+            .where({ idtutoria: id, idasesorados: asesorado.idasesorados })
+            .first();
+            
+        if (existingRequest) {
+            return res.status(400).json({ success: false, message: 'Ya has enviado una solicitud para esta tutoría.' });
         }
 
         // Insertar registro en la tabla asesoria
@@ -843,7 +952,7 @@ app.post('/api/tutorias/:id/solicitar', async (req, res) => {
                 'Alumnos.correo as alumno_correo'
             )
             .first();
-            
+
         const tutorEmail = tutoriaInfo.maestro_correo || tutoriaInfo.alumno_correo;
 
         if (tutorEmail && mensajeAIGenerado) {
@@ -941,7 +1050,9 @@ app.get('/api/asesorado/solicitudes', async (req, res) => {
                 'Materias.materia',
                 'Materias.clave',
                 knex.raw("COALESCE(Maestro.nombre || ' ' || Maestro.apellidopat, Alumnos.nombre || ' ' || Alumnos.apellidopat) as tutor_nombre"),
-                'Tutores.url_foto_perfil'
+                'Tutores.url_foto_perfil',
+                knex.raw(`(SELECT ROUND(AVG(calificacion), 1) FROM CalificacionesTutor WHERE idtutor = Tutores.idTutores) as promedio`),
+                knex.raw(`(SELECT COUNT(calificacion) FROM CalificacionesTutor WHERE idtutor = Tutores.idTutores) as total_calificaciones`)
             );
 
         res.json({ success: true, data: solicitudes });
@@ -1106,7 +1217,7 @@ app.post('/api/me/status', async (req, res) => {
         const role = req.user.role;
         const isMaestro = req.user.isMaestro;
         const { newStatus } = req.body; // 0 = active, 1 = inactive
-        
+
         if (newStatus !== 0 && newStatus !== 1) {
             return res.status(400).json({ success: false, message: 'Estado no válido' });
         }
@@ -1117,13 +1228,13 @@ app.post('/api/me/status', async (req, res) => {
             } else {
                 await knex('Tutores').where({ idalumnos: userId }).update({ status: newStatus });
             }
-            
+
             if (newStatus === 1) {
                 // Auto-rechazar solicitudes pendientes
-                const tutor = isMaestro ? 
+                const tutor = isMaestro ?
                     await knex('Tutores').where({ idmaestro: userId }).first() :
                     await knex('Tutores').where({ idalumnos: userId }).first();
-                
+
                 if (tutor) {
                     await knex('asesoria')
                         .whereIn('idtutoria', knex('Tutorias').where('idtutor', tutor.idTutores).select('idtutoria'))
@@ -1133,7 +1244,7 @@ app.post('/api/me/status', async (req, res) => {
             }
         } else if (role === 'asesorado') {
             await knex('Asesorados').where({ idalumnos: userId }).update({ status: newStatus });
-            
+
             if (newStatus === 1) {
                 const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
                 if (asesorado) {
@@ -1143,7 +1254,7 @@ app.post('/api/me/status', async (req, res) => {
                 }
             }
         }
-        
+
         res.json({ success: true, message: 'Estado actualizado correctamente' });
     } catch (error) {
         console.error("Error al actualizar estado:", error);
@@ -1162,6 +1273,9 @@ app.get('/api/me', async (req, res) => {
         let urlFotoPerfil = null;
         let telefonoRol = null;
         let userStatus = 0;
+
+        let calificacion_promedio = 0;
+        let total_calificaciones = 0;
 
         if (role === 'asesorado') {
             const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
@@ -1183,6 +1297,15 @@ app.get('/api/me', async (req, res) => {
                 urlFotoPerfil = tutor.url_foto_perfil;
                 telefonoRol = tutor.telefono;
                 userStatus = tutor.status || 0;
+                
+                const stats = await knex('CalificacionesTutor')
+                    .where({ idtutor: tutor.idTutores })
+                    .select(knex.raw('AVG(calificacion) as promedio'), knex.raw('COUNT(calificacion) as total'))
+                    .first();
+                if (stats && stats.total > 0) {
+                    calificacion_promedio = Math.round(stats.promedio * 10) / 10;
+                    total_calificaciones = stats.total;
+                }
             }
         }
 
@@ -1232,7 +1355,7 @@ app.get('/api/me', async (req, res) => {
         res.json({
             success: true,
             data: {
-                user: { ...userInfo, role, isMaestro, url_foto_perfil: urlFotoPerfil, status: userStatus },
+                user: { id: userId, ...userInfo, role, isMaestro, url_foto_perfil: urlFotoPerfil, status: userStatus, promedio: calificacion_promedio, total_calificaciones: total_calificaciones },
                 materias_interes: materiasInteresArr,
                 materias_semestre: materiasSemestre
             }
@@ -1360,12 +1483,32 @@ app.post('/api/me/perfil', uploadPerfil.single('foto'), async (req, res) => {
         const role = req.user.role;
 
         const { telefono } = req.body;
-        
-        // Si se subió foto, ya se sobrescribió en el disco con el nombre pf{nocontrol}.ext.
-        // Opcionalmente podemos actualizar la BD si cambió la extensión, pero el usuario 
-        // solicitó que solo se sobrescriba la imagen. Haremos la actualización de la URL 
-        // en la BD por seguridad si la extensión es distinta, pero no fallará.
+
         const urlFoto = req.file ? (role === 'tutor' ? `fotoPerfilT/${req.file.filename}` : `fotoPerfilA/${req.file.filename}`) : null;
+
+        if (urlFoto) {
+            // Eliminar foto anterior si la extensión es diferente
+            let oldUrlFoto = null;
+            if (role === 'asesorado') {
+                const row = await knex('Asesorados').where({ idalumnos: userId }).first();
+                if (row) oldUrlFoto = row.url_foto_perfil;
+            } else if (role === 'tutor') {
+                if (isMaestro) {
+                    const row = await knex('Tutores').where({ idmaestro: userId }).first();
+                    if (row) oldUrlFoto = row.url_foto_perfil;
+                } else {
+                    const row = await knex('Tutores').where({ idalumnos: userId }).first();
+                    if (row) oldUrlFoto = row.url_foto_perfil;
+                }
+            }
+
+            if (oldUrlFoto && oldUrlFoto !== urlFoto) {
+                const oldFilePath = path.join(__dirname, 'private', oldUrlFoto);
+                if (fs.existsSync(oldFilePath)) {
+                    fs.unlinkSync(oldFilePath);
+                }
+            }
+        }
 
         const updateData = {};
         if (telefono) updateData.telefono = telefono;
@@ -1394,10 +1537,243 @@ app.post('/api/me/perfil', uploadPerfil.single('foto'), async (req, res) => {
     }
 });
 
+// ─── Endpoints de Chat y Ciclo de Vida de Asesoría ───────────────────────────
+
+// Subir archivo al chat
+app.post('/api/chat/upload', authMiddleware, (req, res, next) => {
+    uploadChat.single('file')(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({ success: false, message: err.message });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'No se subió ningún archivo' });
+        }
+        const url = `chatUploads/${req.file.filename}`;
+        res.json({ success: true, url });
+    });
+});
+
+// Finalizar una asesoría
+app.post('/api/asesorias/:idAsesoria/finalizar', authMiddleware, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        const { idAsesoria } = req.params;
+
+        if (role !== 'tutor') {
+            return res.status(403).json({ success: false, message: 'Sólo el tutor puede finalizar la asesoría' });
+        }
+
+        await knex('asesoria').where({ idAsesoria }).update({ status: 3 });
+        
+        io.to(`asesoria_${idAsesoria}`).emit('asesoria_finalizada', { idAsesoria });
+        
+        res.json({ success: true, message: 'Asesoría finalizada/archivada correctamente.' });
+    } catch (error) {
+        console.error("Error al finalizar asesoría:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
+// Calificar una asesoría
+app.post('/api/asesorias/:idAsesoria/calificar', authMiddleware, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        const { idAsesoria } = req.params;
+        const { calificacion } = req.body;
+
+        if (role !== 'asesorado') {
+            return res.status(403).json({ success: false, message: 'Sólo el asesorado puede calificar la asesoría' });
+        }
+
+        const cal = parseInt(calificacion);
+        if (isNaN(cal) || cal < 1 || cal > 5) {
+            return res.status(400).json({ success: false, message: 'Calificación inválida. Debe ser un número del 1 al 5.' });
+        }
+
+        const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
+        if (!asesorado) return res.status(403).json({ success: false, message: 'No estás registrado como asesorado.' });
+
+        const asesoria = await knex('asesoria')
+            .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+            .where('asesoria.idAsesoria', idAsesoria)
+            .select('asesoria.idasesorados', 'Tutorias.idtutor', 'asesoria.status')
+            .first();
+
+        if (!asesoria) return res.status(404).json({ success: false, message: 'Asesoría no encontrada.' });
+        if (asesoria.idasesorados !== asesorado.idasesorados) return res.status(403).json({ success: false, message: 'No tienes permiso para calificar esta asesoría.' });
+        if (asesoria.status !== 3) return res.status(400).json({ success: false, message: 'La asesoría debe estar finalizada para ser calificada.' });
+
+        const existing = await knex('CalificacionesTutor').where({ idAsesoria }).first();
+        if (existing) return res.status(400).json({ success: false, message: 'Esta asesoría ya ha sido calificada.' });
+
+        await knex('CalificacionesTutor').insert({
+            idAsesoria: idAsesoria,
+            idtutor: asesoria.idtutor,
+            idasesorados: asesorado.idasesorados,
+            calificacion: cal
+        });
+
+        res.json({ success: true, message: 'Calificación guardada correctamente.' });
+    } catch (error) {
+        console.error("Error al calificar asesoría:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
+// Obtener chats activos (status = 1)
+app.get('/api/chat/list', authMiddleware, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        
+        let chats = [];
+        if (role === 'tutor') {
+            const tutor = await knex('Tutores').where(req.user.isMaestro ? { idmaestro: userId } : { idalumnos: userId }).first();
+            if (tutor) {
+                chats = await knex('asesoria')
+                    .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+                    .join('Materias', 'Tutorias.idclases', 'Materias.idclases')
+                    .join('Asesorados', 'asesoria.idasesorados', 'Asesorados.idasesorados')
+                    .join('Alumnos as a_asesorado', 'Asesorados.idalumnos', 'a_asesorado.idalumnos')
+                    .where('Tutorias.idtutor', tutor.idTutores)
+                    .andWhere('asesoria.status', 1)
+                    .select('asesoria.idAsesoria', 'Materias.materia', 'a_asesorado.nombre as a_nombre', 'a_asesorado.apellidopat as a_apellido');
+            }
+        } else if (role === 'asesorado') {
+            const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
+            if (asesorado) {
+                chats = await knex('asesoria')
+                    .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+                    .join('Materias', 'Tutorias.idclases', 'Materias.idclases')
+                    .join('Tutores', 'Tutorias.idtutor', 'Tutores.idTutores')
+                    .leftJoin('Maestro', 'Tutores.idmaestro', 'Maestro.idmaestro')
+                    .leftJoin('Alumnos as a_tutor', 'Tutores.idalumnos', 'a_tutor.idalumnos')
+                    .where('asesoria.idasesorados', asesorado.idasesorados)
+                    .andWhere('asesoria.status', 1)
+                    .select('asesoria.idAsesoria', 'Materias.materia', 'Maestro.nombre as m_nombre', 'Maestro.apellidopat as m_apellido', 'a_tutor.nombre as t_nombre', 'a_tutor.apellidopat as t_apellido');
+            }
+        }
+        res.json({ success: true, chats });
+    } catch (error) {
+        console.error("Error obteniendo chats:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
+// Obtener chats archivados (status = 3)
+app.get('/api/chat/archived', authMiddleware, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const role = req.user.role;
+        
+        let chats = [];
+        if (role === 'tutor') {
+            const tutor = await knex('Tutores').where(req.user.isMaestro ? { idmaestro: userId } : { idalumnos: userId }).first();
+            if (tutor) {
+                chats = await knex('asesoria')
+                    .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+                    .join('Materias', 'Tutorias.idclases', 'Materias.idclases')
+                    .join('Asesorados', 'asesoria.idasesorados', 'Asesorados.idasesorados')
+                    .join('Alumnos as a_asesorado', 'Asesorados.idalumnos', 'a_asesorado.idalumnos')
+                    .where('Tutorias.idtutor', tutor.idTutores)
+                    .andWhere('asesoria.status', 3)
+                    .select('asesoria.idAsesoria', 'Materias.materia', 'a_asesorado.nombre as a_nombre', 'a_asesorado.apellidopat as a_apellido');
+            }
+        } else if (role === 'asesorado') {
+            const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
+            if (asesorado) {
+                chats = await knex('asesoria')
+                    .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+                    .join('Materias', 'Tutorias.idclases', 'Materias.idclases')
+                    .join('Tutores', 'Tutorias.idtutor', 'Tutores.idTutores')
+                    .leftJoin('Maestro', 'Tutores.idmaestro', 'Maestro.idmaestro')
+                    .leftJoin('Alumnos as a_tutor', 'Tutores.idalumnos', 'a_tutor.idalumnos')
+                    .leftJoin('CalificacionesTutor', 'asesoria.idAsesoria', 'CalificacionesTutor.idAsesoria')
+                    .where('asesoria.idasesorados', asesorado.idasesorados)
+                    .andWhere('asesoria.status', 3)
+                    .select('asesoria.idAsesoria', 'Materias.materia', 'Maestro.nombre as m_nombre', 'Maestro.apellidopat as m_apellido', 'a_tutor.nombre as t_nombre', 'a_tutor.apellidopat as t_apellido', 'CalificacionesTutor.calificacion as mi_calificacion');
+            }
+        }
+        res.json({ success: true, chats });
+    } catch (error) {
+        console.error("Error obteniendo chats archivados:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
+// Obtener historial de mensajes de un chat
+app.get('/api/chat/:idAsesoria/messages', authMiddleware, async (req, res) => {
+    try {
+        const { idAsesoria } = req.params;
+        const role = req.user.role;
+        
+        // Marcar mensajes como leídos si no fueron enviados por este rol
+        await knex('ChatMessages')
+            .where({ idAsesoria: parseInt(idAsesoria) })
+            .andWhere('senderRole', '!=', role)
+            .update({ isRead: 1 });
+
+        const messages = await knex('ChatMessages')
+            .where({ idAsesoria: parseInt(idAsesoria) })
+            .orderBy('timestamp', 'asc');
+        
+        res.json({ success: true, messages });
+    } catch (error) {
+        console.error("Error obteniendo historial de chat:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
+// Obtener todos los mensajes no leídos del usuario
+app.get('/api/chat/unread', authMiddleware, async (req, res) => {
+    try {
+        const role = req.user.role;
+        const userId = req.user.id;
+        
+        // Para encontrar los mensajes no leídos necesitamos buscar en todas las asesorías donde el usuario participa
+        let asesorias = [];
+        if (role === 'tutor') {
+            const tutor = await knex('Tutores').where(req.user.isMaestro ? { idmaestro: userId } : { idalumnos: userId }).first();
+            if (tutor) {
+                asesorias = await knex('asesoria')
+                    .join('Tutorias', 'asesoria.idtutoria', 'Tutorias.idtutoria')
+                    .where('Tutorias.idtutor', tutor.idTutores)
+                    .andWhere('asesoria.status', 1)
+                    .select('asesoria.idAsesoria');
+            }
+        } else if (role === 'asesorado') {
+            const asesorado = await knex('Asesorados').where({ idalumnos: userId }).first();
+            if (asesorado) {
+                asesorias = await knex('asesoria')
+                    .where('idasesorados', asesorado.idasesorados)
+                    .andWhere('status', 1)
+                    .select('idAsesoria');
+            }
+        }
+
+        const ids = asesorias.map(a => a.idAsesoria);
+        let unreadMessages = [];
+        if (ids.length > 0) {
+            unreadMessages = await knex('ChatMessages')
+                .whereIn('idAsesoria', ids)
+                .andWhere('senderRole', '!=', role)
+                .andWhere('isRead', 0)
+                .orderBy('timestamp', 'asc');
+        }
+
+        res.json({ success: true, messages: unreadMessages });
+    } catch (error) {
+        console.error("Error obteniendo mensajes no leídos:", error);
+        res.status(500).json({ success: false, message: 'Error interno en el servidor' });
+    }
+});
+
 app.get('/', (req, res) => {
     res.redirect('/index.html');
 });
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log(`Servidor iniciado exitosamente en http://localhost:${PORT}`);
 });

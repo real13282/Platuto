@@ -16,7 +16,6 @@ let testState = {
     idAsesoria: null
 };
 
-// Función de apoyo para simular el login y capturar la cookie de sesión
 async function loginUser(nocontrol, rol, clave) {
     const response = await fetch('http://127.0.0.1:3000/api/login', {
         method: 'POST',
@@ -29,9 +28,6 @@ async function loginUser(nocontrol, rol, clave) {
     }
 }
 
-// ==========================================
-// Creación de Tutorías (Profesor)
-// ==========================================
 Given('que el maestro con número de control {string} no está dado de alta como tutor', async function (nocontrol) {
     const maestro = await knex('Maestro').where({ nocontrol }).first();
     if (maestro) {
@@ -78,10 +74,10 @@ Given('que el maestro con número de control {string} está registrado como tuto
 
 When('registra que desea impartir tutorías de {string}', async function (materiaNombre) {
     await knex('Materias').insert({ clave: 'PROG1', materia: materiaNombre, semestre: 1, idlicenciaturas: 1 }).onConflict('clave').ignore();
-    
+
     const response = await fetch('http://127.0.0.1:3000/api/me/tutor/materias', {
         method: 'PUT',
-        headers: { 
+        headers: {
             'Content-Type': 'application/json',
             'Cookie': testState.cookie
         },
@@ -101,19 +97,16 @@ Then('la materia {string} se añade a sus tutorías ofrecidas', async function (
     assert.ok(tutor.materias.includes('PROG1'), 'La materia debería estar en las tutorías ofrecidas');
 });
 
-// ==========================================
-// Materias de Interés (Asesorado)
-// ==========================================
 Given('que el asesorado con número de control {string} ha iniciado sesión', async function (nocontrol) {
     await loginUser(nocontrol, 'asesorado', '123456');
 });
 
 When('agrega la materia {string} a sus intereses', async function (materiaNombre) {
     await knex('Materias').insert({ clave: 'MAT202', materia: materiaNombre, semestre: 1, idlicenciaturas: 1 }).onConflict('clave').ignore();
-    
+
     const response = await fetch('http://127.0.0.1:3000/api/me/asesorado/materias', {
         method: 'PUT',
-        headers: { 
+        headers: {
             'Content-Type': 'application/json',
             'Cookie': testState.cookie
         },
@@ -142,7 +135,7 @@ Given('que el asesorado con número de control {string} tiene {string} en sus ma
 When('elimina la materia {string} de su perfil', async function (materiaNombre) {
     const response = await fetch('http://127.0.0.1:3000/api/me/asesorado/materias', {
         method: 'PUT',
-        headers: { 
+        headers: {
             'Content-Type': 'application/json',
             'Cookie': testState.cookie
         },
@@ -158,9 +151,6 @@ Then('la materia {string} ya no debería listarse en su perfil', async function 
     assert.ok(!asesorado.materias.includes('FIS101'));
 });
 
-// ==========================================
-// Modificar Datos de Contacto (Tutor)
-// ==========================================
 Given('que el tutor con número de control {string} ha iniciado sesión', async function (nocontrol) {
     await loginUser(nocontrol, 'tutor', '123456');
 });
@@ -168,7 +158,7 @@ Given('que el tutor con número de control {string} ha iniciado sesión', async 
 When('actualiza su número telefónico de contacto a {string}', async function (nuevoTel) {
     const formData = new FormData();
     formData.append('telefono', nuevoTel);
-    
+
     const response = await fetch('http://127.0.0.1:3000/api/me/perfil', {
         method: 'POST',
         headers: { 'Cookie': testState.cookie },
@@ -190,17 +180,14 @@ Then('los nuevos datos de contacto están visibles en su perfil', async function
     assert.strictEqual(data.data.user.telefono, '5551234567');
 });
 
-// ==========================================
-// Gestión de Solicitudes de Tutoría
-// ==========================================
 Given('que el asesorado {string} quiere tomar una tutoría con el tutor {string}', async function (noAsesorado, noTutor) {
     await loginUser(noAsesorado, 'asesorado', '123456');
-    
+
     const maestro = await knex('Maestro').where({ nocontrol: noTutor }).first();
     const tutor = await knex('Tutores').where({ idmaestro: maestro.idmaestro }).first();
     await knex('Materias').insert({ clave: 'MAT99', materia: 'Matemáticas Discretas', semestre: 1, idlicenciaturas: 1 }).onConflict('clave').ignore();
     const materia = await knex('Materias').where({ clave: 'MAT99' }).first();
-    
+
     let tutoria = await knex('Tutorias').where({ idtutor: tutor.idTutores, idclases: materia.idclases }).first();
     if (!tutoria) {
         const [id] = await knex('Tutorias').insert({ idtutor: tutor.idTutores, idclases: materia.idclases, fecha_hora: '2026-01-01T10:00:00.000Z' });
@@ -226,19 +213,18 @@ Then('la solicitud se registra exitosamente con estado {string}', async function
 
 Given('que el tutor {string} tiene una solicitud {string} del asesorado {string}', async function (noTutor, estadoStr, noAsesorado) {
     await loginUser(noTutor, 'tutor', '123456');
-    
+
     const maestro = await knex('Maestro').where({ nocontrol: noTutor }).first();
     const tutor = await knex('Tutores').where({ idmaestro: maestro.idmaestro }).first();
-    
+
     const alumno = await knex('Alumnos').where({ nocontrol: noAsesorado }).first();
     const asesorado = await knex('Asesorados').where({ idalumnos: alumno.idalumnos }).first();
-    
+
     const tutoria = await knex('Tutorias').where({ idtutor: tutor.idTutores }).first();
-    
+
     let asesoria = await knex('asesoria').where({ idtutoria: tutoria.idtutoria, idasesorados: asesorado.idasesorados }).first();
     if (!asesoria) {
-        // status 0 es pendiente
-        const [id] = await knex('asesoria').insert({ idtutoria: tutoria.idtutoria, idasesorados: asesorado.idasesorados, status: 0 }); 
+        const [id] = await knex('asesoria').insert({ idtutoria: tutoria.idtutoria, idasesorados: asesorado.idasesorados, status: 0 });
         testState.idAsesoria = id;
     } else {
         await knex('asesoria').where({ idAsesoria: asesoria.idAsesoria }).update({ status: 0 });
@@ -258,10 +244,10 @@ When('el tutor aprueba la solicitud', async function () {
 
 Then('el estado de la solicitud cambia a {string}', async function (estadoEsp) {
     assert.strictEqual(testState.responseBody.success, true);
-    
+
     const statusMap = { 'Aprobada': 1, 'Rechazada': 2 };
     const expected = statusMap[estadoEsp];
-    
+
     const asesoria = await knex('asesoria').where({ idAsesoria: testState.idAsesoria }).first();
     assert.strictEqual(asesoria.status, expected);
 });
@@ -273,10 +259,10 @@ Then('cuando el asesorado {string} revisa el status, la petición se muestra com
     });
     const body = await response.json();
     assert.strictEqual(body.success, true);
-    
+
     const asesoria = body.data.find(a => a.idAsesoria === testState.idAsesoria);
     assert.ok(asesoria, 'La asesoría no se encontró en la lista');
-    
+
     const statusMap = { 'Aprobada': 1, 'Rechazada': 2 };
     assert.strictEqual(asesoria.status, statusMap[estadoEsp]);
 });

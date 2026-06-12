@@ -159,7 +159,8 @@
 
                         <div id="profileContainer" class="d-none">
                             <h2 class="fw-bold text-gray-900 mb-1" id="profileName">---</h2>
-                            <p class="text-muted mb-3" id="profileNoControl">No. Control: ---</p>
+                            <p class="text-muted mb-1" id="profileNoControl">No. Control: ---</p>
+                            <p class="text-muted mb-3 d-none" id="profileSemester"></p>
                             
                             <div class="mb-4" id="profileRoleBadge"></div>
 
@@ -331,9 +332,14 @@
                                                     Actualmente no puedes realizar acciones en la plataforma. 
                                                     Para desbloquear todas las funciones, necesitas reactivar tu cuenta.
                                                 </p>
-                                                <button class="btn btn-warning btn-lg mt-3 font-weight-bold shadow-sm text-dark" id="btnReactivarCuentaBloqueada">
-                                                    Reactivar Cuenta
-                                                </button>
+                                                <div class="d-flex justify-content-center mt-3 gap-2">
+                                                    <button class="btn btn-warning btn-lg font-weight-bold shadow-sm text-dark mx-2" id="btnReactivarCuentaBloqueada">
+                                                        Reactivar Cuenta
+                                                    </button>
+                                                    <a href="/api/logout" class="btn btn-secondary btn-lg font-weight-bold shadow-sm mx-2">
+                                                        Ir al Login
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -368,6 +374,22 @@
                     document.getElementById('profileName').textContent = user.nombre || 'Usuario';
                     document.getElementById('profileNoControl').textContent = `No. Control: ${user.nocontrol || 'N/A'}`;
                     
+                    // Cargar semestre y carrera si es alumno
+                    if (!user.isMaestro && user.nocontrol) {
+                        try {
+                            const resAl = await fetch(`/api/alumnos/${user.nocontrol}`);
+                            const datAl = await resAl.json();
+                            if(datAl.success && datAl.data) {
+                                alumnoSemestre = datAl.data.semestre;
+                                window.alumnoCarrera = datAl.data.nombre_carrera;
+                                
+                                const semEl = document.getElementById('profileSemester');
+                                semEl.innerHTML = `<i class="fas fa-graduation-cap me-1"></i> ${window.alumnoCarrera} &nbsp;|&nbsp; <strong>Semestre:</strong> ${alumnoSemestre}`;
+                                semEl.classList.remove('d-none');
+                            }
+                        } catch(e) { console.warn('Error fetching alumno info', e); }
+                    }
+                    
                     // Avatar (si tiene foto o placeholder con iniciales)
                     const profileImg = document.getElementById('profileImage');
                     if (user.url_foto_perfil) {
@@ -396,7 +418,17 @@
                     const editBtn = document.getElementById('btnEditMaterias');
                     
                     if (user.role === 'tutor') {
-                        badgeContainer.innerHTML = `<span class="badge bg-success badge-role shadow-sm"><i class="fas fa-chalkboard-user me-2"></i>Tutor ${user.isMaestro ? 'Docente' : 'Alumno Tutor'}</span>`;
+                        let estrellasHtml = '';
+                        if (user.promedio !== undefined && user.total_calificaciones > 0) {
+                            estrellasHtml = `
+                                <div class="mt-3 text-warning fw-bold" style="font-size: 1.2rem;">
+                                    <i class="fas fa-star text-warning me-1"></i> ${user.promedio} <span class="text-muted small ms-1">(${user.total_calificaciones} ${user.total_calificaciones === 1 ? 'reseña' : 'reseñas'})</span>
+                                </div>
+                            `;
+                        } else {
+                            estrellasHtml = `<div class="mt-3 text-muted small fst-italic"><i class="far fa-star me-1"></i>Aún no tienes calificaciones</div>`;
+                        }
+                        badgeContainer.innerHTML = `<span class="badge bg-success badge-role shadow-sm"><i class="fas fa-chalkboard-user me-2"></i>Tutor ${user.isMaestro ? 'Docente' : 'Alumno Tutor'}</span>${estrellasHtml}`;
                         editBtn.classList.remove('d-none');
                         editBtn.innerHTML = '<i class="fas fa-pen me-1"></i> Modificar Especialidad';
                     } else {
@@ -425,14 +457,11 @@
                         
                         // Tratar de obtener semestre para Tutor Alumno
                         if (!user.isMaestro) {
-                            const resAl = await fetch(`/api/alumnos/${user.nocontrol}`);
-                            const datAl = await resAl.json();
-                            if(datAl.success && datAl.data) {
-                                alumnoSemestre = datAl.data.semestre;
+                            if (window.alumnoCarrera) {
                                 // preseleccionar carrera
                                 const cSelect = document.getElementById('carreraSelect');
                                 Array.from(cSelect.options).forEach(o => {
-                                    if(o.value.toLowerCase() === datAl.data.nombre_carrera.toLowerCase()) {
+                                    if(o.value.toLowerCase() === window.alumnoCarrera.toLowerCase()) {
                                         o.selected = true;
                                         renderCheckboxesForCarrera();
                                     }
@@ -472,6 +501,10 @@
         
         // Renderizar las materias con badges
         window.removeSubject = async function(clave) {
+            if (selectedMateriasKeys.size <= 1) {
+                Swal.fire('Atención', 'Debes mantener al menos una materia de interés.', 'warning');
+                return;
+            }
             Swal.fire({
                 title: '¿Eliminar materia?',
                 text: "¿Estás seguro de que deseas eliminar esta materia?",
@@ -775,12 +808,19 @@
         // Event listeners
         document.getElementById('btnEditMaterias')?.addEventListener('click', () => {
             // Sincronizar selectedMateriasKeys con el estado actual antes de abrir modal
-            if (userData && userData.materias_interes) {
+            if (userData) {
                 selectedMateriasKeys.clear();
-                userData.materias_interes.forEach(k => selectedMateriasKeys.add(k));
+                const materias = userData.materias_interes || [];
+                materias.forEach(k => selectedMateriasKeys.add(k));
             }
-            const modal = new bootstrap.Modal(document.getElementById('editMateriasModal'));
-            modal.show();
+            
+            if (currentUserRole === 'tutor') {
+                renderCheckboxesForCarrera();
+            } else if (currentUserRole === 'asesorado') {
+                renderAsesoradoCheckboxes();
+            }
+            
+            $('#editMateriasModal').modal('show');
         });
 
         document.getElementById('carreraSelect')?.addEventListener('change', renderCheckboxesForCarrera);
@@ -816,7 +856,11 @@
                         const resJson = await response.json();
                         if (resJson.success) {
                             showToast('success', 'Estado actualizado');
-                            loadProfile();
+                            if (newStatus === 1) {
+                                setTimeout(() => window.location.href = '/api/logout', 1500);
+                            } else {
+                                loadProfile();
+                            }
                         } else {
                             Swal.fire('Error', resJson.message, 'error');
                         }
